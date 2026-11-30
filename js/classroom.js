@@ -26,10 +26,12 @@ async function classroomCommunity(path,options={}){
   const [id,action]=url.pathname.split('/').slice(3);
   const method=options.method||'GET';
   const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'content-type':'application/json'}});
-  if(id==='trends'&&method==='GET')return json({dreams:classroomPosts.map(({text})=>({text}))});
+  if(id==='trends'&&method==='GET')return json({dreams:classroomPosts.map(({id,text})=>({id,text}))});
   if(!id&&method==='GET'){
     const q=(url.searchParams.get('q')||'').toLowerCase(),mood=url.searchParams.get('mood');
+    const selection=url.searchParams.get('ids'),ids=selection?new Set(selection.split(',')):null;
     const posts=classroomPosts.filter(post=>(!mood||mood===post.mood)&&
+      (!ids||ids.has(post.id))&&
       (!q||post.title.toLowerCase().includes(q)||(post.showText&&post.text.toLowerCase().includes(q))));
     if(url.searchParams.get('order')==='liked')posts.sort((a,b)=>b.likes-a.likes||b.createdAt-a.createdAt);
     return json({posts:posts.map(classroomPublicPost),nextCursor:null});

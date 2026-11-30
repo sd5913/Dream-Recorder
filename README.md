@@ -152,9 +152,9 @@ Create, My dreams and Community are available from the main navigation. The crea
 
 The community is served by the Worker. Guests can browse public work. A GitHub session is required to publish, like, comment or reply. The publishing form generates a cover from the approved public text. The classroom mode uses simulated data in memory and can be used without credentials.
 
-Community search matches public titles and visible paragraphs. The seven-day ranking uses the original keyword matcher and counts an element at most once per dream across the 60 most recent public works in that window.
+Community search matches public titles and visible paragraphs. Open the search field to see the seven-day ranking, which uses the original keyword matcher and counts an element at most once per dream across the 60 most recent public works in that window. Select an element to see those matching works.
 
-Dream sound is off by default. When enabled, touching words on the creation canvas, a private dream, or a public dream plays a short note. Typing, generating a dream, and leaving a canvas idle are silent.
+Dream sound is off by default. When enabled, touching words on the creation canvas, a private dream, or a public dream plays a short synthesised plucked-string note. Each mood has its own pitch scale and tone. Typing, generating a dream, and leaving a canvas idle are silent.
 
 ## Credits
 

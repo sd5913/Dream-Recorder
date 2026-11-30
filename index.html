@@ -33,6 +33,10 @@
       </div>
     </section>
   </form>
+  <div id="communityElementFilter" hidden>
+    <span id="communityElementLabel" tabindex="-1"></span>
+    <button type="button" class="tbtn" id="communityElementClear" data-i18n="clearElementFilter">清除筛选</button>
+  </div>
   <p id="communityFeedStatus" role="status"></p>
   <a id="communityFeedHosted" href="https://dream-recorder.final-work.workers.dev/#community" data-i18n="communityHosted" hidden>打开线上社区</a>
   <ul id="communityFeedList" aria-labelledby="communityFeedTitle"></ul>
@@ -69,8 +73,10 @@
   <p id="communityDreamShareStatus" role="status"></p>
   <p id="communityDreamStatus" role="status"></p>
   <article id="communityDreamContent" hidden>
-    <h2 id="communityDreamTitle"></h2>
-    <p id="communityDreamMeta"></p>
+    <div class="dream-detail-heading">
+      <p class="dream-detail-meta"><span id="communityDreamMood"></span><span id="communityDreamMeta"></span></p>
+      <h2 id="communityDreamTitle"></h2>
+    </div>
     <div class="dream-detail-layout">
       <div class="dream-detail-visual">
         <div class="dream-detail-art">
@@ -83,12 +89,12 @@
         <section id="communityDreamBody" class="dream-detail-panel">
           <h3 id="communityDreamBodyTitle" data-i18n="aboutDream">关于这条梦</h3>
           <p id="communityDreamText"></p>
-          <div id="privateDreamActions" class="detail-actions" hidden>
-            <button type="button" class="tbtn" id="privateDreamEdit" data-i18n="editDream">继续编辑</button>
-            <button type="button" class="tbtn" id="privateDreamExport" data-i18n="tSave">保存为图片</button>
-            <span id="privateDreamPublish"></span>
-          </div>
         </section>
+        <div id="privateDreamActions" class="detail-actions" hidden>
+          <span id="privateDreamPublish"></span>
+          <button type="button" class="tbtn" id="privateDreamEdit" data-i18n="editDream">继续编辑</button>
+          <button type="button" class="tbtn" id="privateDreamExport" data-i18n="tSave">保存为图片</button>
+        </div>
         <section id="communityReactions" class="dream-detail-panel" hidden></section>
       </div>
     </div>

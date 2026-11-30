@@ -136,6 +136,7 @@ function beginDreamRoute(route, isPrivate) {
   setCommunityDreamMessage(communityDreamStatus, 'communityDreamLoading');
   communityDream.scrollTop = 0;
   communityDream.hidden = false;
+  communityDream.dataset.view=isPrivate?'private':'public';
   return request;
 }
 
@@ -172,7 +173,8 @@ async function openCommunityDream(id) {
     communityDreamTitle.textContent = post.title;
     const date = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: 'medium' }).format(post.createdAt);
     const author = post.displayName || (LANG === 'en' ? 'Anonymous' : '匿名');
-    $('#communityDreamMeta').textContent = [author, emoName(post.mood), date].join(' · ');
+    $('#communityDreamMood').textContent=emoName(post.mood);
+    $('#communityDreamMeta').textContent = [author,date].join(' · ');
     $('#communityDreamText').textContent = post.text;
     $('#communityDreamText').hidden=post.showText===false;
     $('#communityDreamBody').hidden=post.showText===false;
@@ -197,7 +199,9 @@ function renderPrivateDreamRoute(key) {
   const entry=archiveEntries().find(item=>item.id===id);
   if(!entry){setCommunityDreamMessage(communityDreamStatus,'communityDreamMissing');return;}
   communityDreamTitle.textContent=archiveDreamTitle(entry.text);
-  $('#communityDreamMeta').textContent=[entry._preset?tx('samples'):new Date(entry.ts).toLocaleDateString(document.documentElement.lang),emoName(entry.emo||'calm')].join(' · ');
+  $('#communityDreamMood').textContent=emoName(entry.emo||'calm');
+  $('#communityDreamMeta').textContent=entry._preset?tx('samples'):
+    new Intl.DateTimeFormat(document.documentElement.lang,{dateStyle:'medium'}).format(entry.ts);
   $('#communityDreamText').textContent=entry.text;
   $('#communityDreamText').hidden=false;
   $('#communityDreamBodyTitle').dataset.i18n='dreamOriginal';

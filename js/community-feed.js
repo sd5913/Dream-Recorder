@@ -14,6 +14,8 @@ Object.assign(STR.en, {
 });
 Object.assign(STR.zh,{communitySearchLabel:'搜索公开梦境',searchButton:'搜索',communityOrder:'社区排序',allMoods:'全部情绪',recentFirst:'最新',mostLiked:'最多喜欢',trendsTitle:'近 7 天梦境元素',trendsScope:'统计最近 60 篇公开梦境，同一元素每篇只计一次。',trendCount:n=>n+' 篇梦境',trendsEmpty:'近 7 天暂无可统计的梦境元素。',noSearchResults:'没有找到匹配的公开梦境。'});
 Object.assign(STR.en,{communitySearchLabel:'Search public dreams',searchButton:'Search',communityOrder:'Sort community dreams',allMoods:'All moods',recentFirst:'Latest',mostLiked:'Most liked',trendsTitle:'Trending dream elements · 7 days',trendsScope:'Based on up to 60 recent public dreams, counted once per dream.',trendCount:n=>n+(n===1?' dream':' dreams'),trendsEmpty:'No dream elements to rank in the past 7 days.',noSearchResults:'No public dreams match your search.'});
+Object.assign(STR.zh,{elementSearchLabel:name=>'近 7 天梦境元素 · '+name,clearElementFilter:'清除筛选'});
+Object.assign(STR.en,{elementSearchLabel:name=>'Dream element · '+name+' · last 7 days',clearElementFilter:'Clear filter'});
 
 const communityFeed = $('#communityFeed');
 const communityFeedList = $('#communityFeedList');
@@ -30,10 +32,23 @@ function renderCommunityControls(){
   mood.replaceChildren(new Option(tx('allMoods'),''),...Object.keys(EMO).map(key=>new Option(emoName(key),key)));
   order.replaceChildren(new Option(tx('recentFirst'),'recent'),new Option(tx('mostLiked'),'liked'));
   mood.value=communityFilters.mood;order.value=communityFilters.order;
+  if(communityFilters.element&&communityQuery.value===communityFilters.q){
+    communityQuery.value=communityFilters.q=sceneName(communityFilters.element.name);
+  }
+  renderCommunityElementFilter();
 }
 
-function applyCommunityFilters(){
-  communityFilters={q:$('#communityQuery').value.trim(),mood:$('#communityMood').value,order:$('#communityOrder').value};
+function renderCommunityElementFilter(){
+  const element=communityFilters.element;
+  $('#communityElementFilter').hidden=!element;
+  if(element)$('#communityElementLabel').textContent=tx('elementSearchLabel',sceneName(element.name));
+}
+
+function applyCommunityFilters(element){
+  const q=communityQuery.value.trim();
+  const selected=element||(q===communityFilters.q?communityFilters.element:null);
+  communityFilters={q,mood:$('#communityMood').value,order:$('#communityOrder').value,element:selected};
+  renderCommunityElementFilter();
   clearCommunityFeed();
   loadCommunityFeed(null);
 }
@@ -68,7 +83,19 @@ for(const type of ['pointerdown','focusin']){
     if(!communitySearchPanel.hidden&&!communitySearch.contains(event.target))closeCommunitySearch();
   });
 }
-$('#communityMood').onchange=$('#communityOrder').onchange=applyCommunityFilters;
+$('#communityMood').onchange=$('#communityOrder').onchange=()=>applyCommunityFilters();
+$('#communityElementClear').onclick=()=>{
+  communityQuery.value='';
+  applyCommunityFilters();
+  communitySearch.querySelector('[type="submit"]').focus({preventScroll:true});
+};
+
+function searchTrendingElement(name,ids){
+  communityQuery.value=sceneName(name);
+  closeCommunitySearch();
+  applyCommunityFilters({name,ids});
+  $('#communityElementLabel').focus({preventScroll:true});
+}
 
 async function loadCommunityTrends(){
   trendRequest?.abort();
@@ -80,16 +107,24 @@ async function loadCommunityTrends(){
     if(!response.ok)throw Error('Trends unavailable');
     const {dreams}=await response.json();
     if(request.signal.aborted)return;
-    const counts=new Map();
-    for(const dream of dreams){
-      const names=new Set(matchScenes(dream.text).map(hit=>hit.name));
-      for(const name of names)counts.set(name,(counts.get(name)||0)+1);
+    const matches=new Map();
+    for(const {id,text} of dreams){
+      for(const {name} of matchScenes(text)){
+        if(!matches.has(name))matches.set(name,new Set());
+        matches.get(name).add(id);
+      }
     }
-    const leaders=[...counts].sort(([a,x],[b,y])=>y-x||sceneName(a).localeCompare(sceneName(b),document.documentElement.lang)).slice(0,5);
+    const leaders=[...matches].sort(([a,x],[b,y])=>y.size-x.size||sceneName(a).localeCompare(sceneName(b),document.documentElement.lang)).slice(0,5);
     status.textContent=leaders.length?'':tx('trendsEmpty');
-    for(const [name,count] of leaders){
-      const row=document.createElement('li'),label=document.createElement('span'),number=document.createElement('span');
-      label.textContent=sceneName(name);number.textContent=tx('trendCount',count);row.append(label,number);list.append(row);
+    for(const [index,[name,ids]] of leaders.entries()){
+      const row=document.createElement('li'),button=document.createElement('button');
+      const label=document.createElement('span'),number=document.createElement('small');
+      button.type='button';
+      label.textContent=(index+1)+'. '+sceneName(name);
+      number.textContent=tx('trendCount',ids.size);
+      button.append(label,number);
+      button.onclick=()=>searchTrendingElement(name,ids);
+      row.append(button);list.append(row);
     }
   }catch{
     if(!request.signal.aborted)status.textContent=tx('communityUnavailable');
@@ -125,15 +160,22 @@ function communityFeedCard(post) {
   const summary = document.createElement('p');
   summary.className='community-feed-excerpt';
   summary.textContent = post.excerpt;
-  const meta = document.createElement('p');
-  meta.className = 'community-feed-meta';
+  const author=post.displayName||tx('communityAnonymous');
+  const byline=document.createElement('div');byline.className='community-feed-byline';
+  const avatar=document.createElement('span');avatar.className='community-feed-avatar';
+  avatar.textContent=Array.from(author)[0].toUpperCase();avatar.setAttribute('aria-hidden','true');
+  const authorName=document.createElement('span');authorName.className='community-feed-author';authorName.textContent=author;
+  const meta=document.createElement('span');meta.className='community-feed-meta';
   const date = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: 'medium' }).format(post.createdAt);
-  meta.textContent = [post.displayName || tx('communityAnonymous'), date].join(' · ');
+  meta.textContent=date;
+  byline.append(avatar,authorName,meta);
   const counts=document.createElement('p');counts.className='community-feed-counts';
   counts.textContent='♡ '+(post.likes||0)+' · 💬 '+(post.commentCount||0);
-  anchor.append(artwork,mood,title);
-  if(post.excerpt)anchor.append(summary);
-  anchor.append(meta,counts);
+  const caption=document.createElement('div');caption.className='community-feed-caption';
+  caption.append(title);
+  if(post.excerpt)caption.append(summary);
+  const footer=document.createElement('div');footer.className='community-feed-footer';footer.append(mood,counts);
+  anchor.append(byline,artwork,caption,footer);
   item.append(anchor);
   return item;
 }
@@ -146,7 +188,10 @@ async function loadCommunityFeed(cursor) {
   communityFeedHosted.hidden = true;
   communityFeedMessage('communityLoading');
   try {
-    const params=new URLSearchParams(communityFilters);
+    const {q,mood,order,element}=communityFilters;
+    const params=new URLSearchParams({mood,order});
+    if(element)params.set('ids',[...element.ids].join(','));
+    else if(q)params.set('q',q);
     if(cursor)params.set('cursor',cursor);
     const response = await communityFetch('/api/community?' + params, {
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(8000)])

@@ -185,3 +185,5 @@ Status: local handoff; not committed, pushed, merged or deployed. Based on main 
 - Made the sound switch explicit in settings. Removed the continuous bed and generation sounds. Touching words in the studio or either detail plays a short mood-scale note.
 - Moved the ranking and filters into the search field’s expandable panel, and switched the community feed to one post per row.
 - Anchored the studio composer to the bottom and let the existing canvas fill the space above it.
+- Made ranked elements clickable using the same matched post IDs that produce the counts. Refined the feed’s bylines and image-first reading order, and aligned archive details and actions with the shared cards and controls.
+- Kept touch-only sound and gave each mood a plucked-string voice with a short harmonic envelope.
