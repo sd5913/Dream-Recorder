@@ -30,6 +30,10 @@ let communityDreamParts = [], communityDreamWidth = 0, communityDreamHeight = 0,
 let communityDreamLast = 0;
 let communityDreamMood = 'calm';
 let activeDreamRoute = '';
+let pictureRevision=0,dreamEditEntry=null,dreamEditTimer;
+
+Object.assign(STR.zh,{dreamElements:'画面元素',dreamKeywords:'识别关键词',dreamKeywordEmpty:'没有匹配到具体关键词。',dreamEditTitle:'标题',dreamTitleOptional:'留空时使用梦境的第一句',dreamEditDescription:'梦境描述',saveDreamChanges:'保存修改',cancelDreamEdit:'取消',editDreamPage:'编辑梦境',backDreamDetail:'返回梦境详情',dreamEditSaved:'梦境已更新',dreamEditEmpty:'请输入梦境描述。',useDreamExample:'用这个示例创作'});
+Object.assign(STR.en,{dreamElements:'Scene elements',dreamKeywords:'Recognised words',dreamKeywordEmpty:'No specific words matched.',dreamEditTitle:'Title',dreamTitleOptional:'Leave blank to use the first sentence',dreamEditDescription:'Dream description',saveDreamChanges:'Save changes',cancelDreamEdit:'Cancel',editDreamPage:'Edit dream',backDreamDetail:'Back to dream details',dreamEditSaved:'Dream updated',dreamEditEmpty:'Enter your dream description.',useDreamExample:'Create from this example'});
 
 function setCommunityDreamMessage(node, key) {
   if (key) node.dataset.i18n = key;
@@ -120,6 +124,9 @@ function beginDreamRoute(route, isPrivate) {
   activeDreamRoute = route;
   communityDreamRequest?.abort();
   stopCommunityDreamPicture();
+  Snd.setScene(null);
+  clearTimeout(dreamEditTimer);
+  dreamEditEntry=null;
   const request = new AbortController();
   communityDreamRequest = request;
   communityDream.setAttribute('aria-label', tx(isPrivate?'privateDream':'communityDetail'));
@@ -127,6 +134,8 @@ function beginDreamRoute(route, isPrivate) {
   communityDreamContent.hidden = communityDreamShare.hidden = communityDreamLink.hidden = true;
   $('#communityDreamBody').hidden=false;
   $('#privateDreamActions').hidden = true;
+  $('#privateDreamEdit').hidden=true;
+  $('#dreamKeywords').hidden=$('#dreamEditForm').hidden=true;
   $('#communityReactions').hidden = true;
   $('#communityReactionActions').hidden=true;
   const back=$('#communityDreamBack');
@@ -141,14 +150,30 @@ function beginDreamRoute(route, isPrivate) {
 }
 
 async function showDreamPicture(text, mood, request) {
+  const revision=++pictureRevision;
   await ensureFont(text);
-  if (request.signal.aborted) return;
+  if(request.signal.aborted||revision!==pictureRevision)return;
+  stopCommunityDreamPicture();
   communityDreamMood=EMO[mood]?mood:'calm';
+  Snd.setScene(communityDreamMood);
   communityDreamParts = exampleWords(text, communityDreamMood, 800)
     .map(part => ({ ...part, dx: 0, dy: 0, vx: 0, vy: 0 }));
   sizeCommunityDream();
   communityDreamLast = performance.now();
   communityDreamFrame = requestAnimationFrame(drawCommunityDream);
+}
+
+function showDreamKeywords(text,mood){
+  const parts=detectScenes(text,mood,unmatchedTokens(tokenize(text)));
+  const make=(label)=>{
+    const item=document.createElement('li');
+    item.textContent=label;return item;
+  };
+  const words=[...new Set(parts.hits.flatMap(hit=>hit.words))].slice(0,12);
+  $('#dreamElementList').replaceChildren(...parts.map(name=>make(sceneName(name))));
+  $('#dreamKeywordList').replaceChildren(...words.map(make));
+  $('#dreamKeywordEmpty').hidden=words.length>0;
+  $('#dreamKeywords').hidden=false;
 }
 
 async function openCommunityDream(id) {
@@ -178,6 +203,7 @@ async function openCommunityDream(id) {
     $('#communityDreamText').textContent = post.text;
     $('#communityDreamText').hidden=post.showText===false;
     $('#communityDreamBody').hidden=post.showText===false;
+    if(post.showText!==false)showDreamKeywords(post.text,EMO[post.mood]?post.mood:'calm');
     $('#communityDreamBodyTitle').dataset.i18n='aboutDream';
     $('#communityDreamBodyTitle').textContent=tx('aboutDream');
     communityDream.setAttribute('aria-labelledby', 'communityDreamTitle');
@@ -194,11 +220,16 @@ async function openCommunityDream(id) {
 function renderPrivateDreamRoute(key) {
   if(activeDreamRoute==='archive/'+key&&!communityDream.hidden)return;
   const request=beginDreamRoute('archive/'+key,true);
+  const editing=key.endsWith('/edit');
   let id;
-  try{id=decodeURIComponent(key);}catch{}
+  try{id=decodeURIComponent(editing?key.slice(0,-5):key);}catch{}
   const entry=archiveEntries().find(item=>item.id===id);
   if(!entry){setCommunityDreamMessage(communityDreamStatus,'communityDreamMissing');return;}
-  communityDreamTitle.textContent=archiveDreamTitle(entry.text);
+  if(editing&&!entry._preset){
+    openDreamEditor(entry,request);
+    return;
+  }
+  communityDreamTitle.textContent=archiveEntryTitle(entry);
   $('#communityDreamMood').textContent=emoName(entry.emo||'calm');
   $('#communityDreamMeta').textContent=entry._preset?tx('samples'):
     new Intl.DateTimeFormat(document.documentElement.lang,{dateStyle:'medium'}).format(entry.ts);
@@ -209,10 +240,16 @@ function renderPrivateDreamRoute(key) {
   communityDream.setAttribute('aria-labelledby','communityDreamTitle');
   communityDreamContent.hidden=$('#privateDreamActions').hidden=false;
   setCommunityDreamMessage(communityDreamStatus,'');
+  showDreamKeywords(entry.text,EMO[entry.emo]?entry.emo:'calm');
   const publish=$('#privateDreamPublish');
   publish.replaceChildren();
   addCommunityPublishAction(publish,entry);
-  $('#privateDreamEdit').onclick=()=>{
+  const edit=$('#privateDreamEdit');
+  edit.hidden=false;
+  edit.dataset.i18n=entry._preset?'useDreamExample':'editDreamPage';
+  edit.textContent=tx(edit.dataset.i18n);
+  edit.onclick=()=>{
+    if(!entry._preset){location.hash='archive/'+encodeURIComponent(entry.id)+'/edit';return;}
     $('#inp').value=entry.text;autosize();location.hash='create';commit(entry.text,'archive',entry.emo);
   };
   $('#privateDreamExport').onclick=()=>{
@@ -227,11 +264,99 @@ function renderPrivateDreamRoute(key) {
   });
 }
 
+function renderDreamEditMoods(value){
+  const mood=$('#dreamEditMood');
+  mood.replaceChildren(new Option(tx('autoMood'),''),...Object.keys(EMO).map(key=>new Option(emoName(key),key)));
+  mood.value=value;
+}
+
+function previewDreamEdit(request){
+  const text=$('#dreamEditText').value.trim();
+  if(!text){
+    pictureRevision++;
+    stopCommunityDreamPicture();
+    communityDreamContext.clearRect(0,0,communityDreamWidth,communityDreamHeight);
+    $('#dreamKeywords').hidden=true;
+    Snd.setScene(null);
+    return;
+  }
+  const mood=$('#dreamEditMood').value||detectEmotion(text);
+  showDreamKeywords(text,mood);
+  $('#communityDreamMood').textContent=emoName(mood);
+  showDreamPicture(text,mood,request).catch(()=>{
+    if(!request.signal.aborted)setCommunityDreamMessage(communityDreamStatus,'communityDreamUnavailable');
+  });
+}
+
+function refreshDreamEditLanguage(){
+  if(!dreamEditEntry)return false;
+  communityDreamTitle.textContent=tx('editDreamPage');
+  renderDreamEditMoods($('#dreamEditMood').value);
+  previewDreamEdit(communityDreamRequest);
+  return true;
+}
+
+function openDreamEditor(entry,request){
+  dreamEditEntry=entry;
+  communityDream.dataset.view='edit';
+  communityDream.setAttribute('aria-labelledby','communityDreamTitle');
+  const back=$('#communityDreamBack');
+  back.dataset.i18n='backDreamDetail';back.textContent=tx('backDreamDetail');
+  communityDreamTitle.textContent=tx('editDreamPage');
+  $('#communityDreamMeta').textContent=archiveEntryTitle(entry);
+  $('#communityDreamBody').hidden=true;
+  $('#dreamEditTitle').value=entry.title||'';
+  $('#dreamEditText').value=entry.text;
+  $('#dreamEditStatus').textContent='';
+  renderDreamEditMoods(entry.moodMode==='auto'?'':EMO[entry.emo]?entry.emo:'');
+  communityDreamContent.hidden=$('#dreamEditForm').hidden=false;
+  setCommunityDreamMessage(communityDreamStatus,'');
+  previewDreamEdit(request);
+}
+
+function closeDreamEditor(){
+  if(dreamEditEntry)location.hash='archive/'+encodeURIComponent(dreamEditEntry.id);
+}
+
+$('#dreamEditForm').addEventListener('input',event=>{
+  if(!dreamEditEntry||event.target.id==='dreamEditTitle')return;
+  clearTimeout(dreamEditTimer);
+  const request=communityDreamRequest;
+  dreamEditTimer=setTimeout(()=>{if(!request.signal.aborted)previewDreamEdit(request);},170);
+});
+$('#dreamEditCancel').onclick=closeDreamEditor;
+$('#dreamEditForm').onsubmit=event=>{
+  event.preventDefault();
+  const entry=dreamEditEntry;
+  if(!entry)return;
+  const title=$('#dreamEditTitle').value.trim(),text=$('#dreamEditText').value.trim(),selected=$('#dreamEditMood').value;
+  if(!text){
+    $('#dreamEditStatus').textContent=tx('dreamEditEmpty');
+    $('#dreamEditText').focus();
+    return;
+  }
+  const emo=selected||detectEmotion(text);
+  const changes={title,text,emo,moodMode:selected?'manual':'auto'};
+  if(text!==entry.text||emo!==entry.emo){
+    changes.shape=exampleShape(text,emo);
+    changes.thumb='';
+  }
+  if(!updateArchiveEntry(entry,changes)){
+    $('#dreamEditStatus').textContent=tx('saveFail');
+    return;
+  }
+  if(changes.shape)resumeSky=false;
+  closeDreamEditor();
+  toast(tx('dreamEditSaved'));
+};
+
 function renderCommunityDreamRoute() {
   if (location.hash.startsWith(communityDreamPrefix)) {
     openCommunityDream(location.hash.slice(communityDreamPrefix.length));
   } else {
     activeDreamRoute='';
+    dreamEditEntry=null;
+    clearTimeout(dreamEditTimer);
     communityDreamRequest?.abort();
     stopCommunityDreamPicture();
     communityDream.hidden=true;
@@ -241,7 +366,8 @@ function renderCommunityDreamRoute() {
 }
 
 function backToCommunity() {
-  location.hash = activeDreamRoute.startsWith('archive/')?'archive':'community';
+  if(dreamEditEntry)closeDreamEditor();
+  else location.hash=activeDreamRoute.startsWith('archive/')?'archive':'community';
 }
 $('#communityDreamBack').onclick = backToCommunity;
 communityDream.addEventListener('cancel', event => {

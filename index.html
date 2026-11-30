@@ -67,6 +67,7 @@
 <section id="communityDream" class="community-dream app-page" aria-labelledby="communityDreamTitle" hidden>
   <header>
     <button type="button" class="tbtn" id="communityDreamBack" data-i18n="communityBack">返回社区</button>
+    <button type="button" class="tbtn" id="privateDreamEdit" data-i18n="editDreamPage" hidden>编辑梦境</button>
     <button type="button" class="tbtn" id="communityDreamShare" data-i18n="communityShare" hidden>复制链接</button>
   </header>
   <input id="communityDreamLink" type="url" readonly data-i18n-aria="communityShareLink" hidden>
@@ -86,13 +87,29 @@
         <div id="communityReactionActions" class="detail-actions" hidden></div>
       </div>
       <div class="dream-detail-sidebar">
+        <section id="dreamKeywords" class="dream-detail-panel" hidden>
+          <h3 data-i18n="dreamElements">画面元素</h3>
+          <ul id="dreamElementList" class="dream-element-list"></ul>
+          <h4 data-i18n="dreamKeywords">识别关键词</h4>
+          <ul id="dreamKeywordList" class="dream-keyword-list"></ul>
+          <p id="dreamKeywordEmpty" data-i18n="dreamKeywordEmpty" hidden>没有匹配到具体关键词。</p>
+        </section>
         <section id="communityDreamBody" class="dream-detail-panel">
           <h3 id="communityDreamBodyTitle" data-i18n="aboutDream">关于这条梦</h3>
           <p id="communityDreamText"></p>
         </section>
+        <form id="dreamEditForm" class="dream-detail-panel dream-edit-form" hidden>
+          <div><label for="dreamEditTitle" data-i18n="dreamEditTitle">标题</label><input id="dreamEditTitle" maxlength="60" data-i18n-ph="dreamTitleOptional" placeholder="留空时使用梦境的第一句"></div>
+          <div><label for="dreamEditText" data-i18n="dreamEditDescription">梦境描述</label><textarea id="dreamEditText" required maxlength="10000" rows="4"></textarea></div>
+          <div><label for="dreamEditMood" data-i18n="emotion">情绪</label><select id="dreamEditMood"></select></div>
+          <div class="detail-actions">
+            <button type="submit" class="tbtn dream-edit-save" data-i18n="saveDreamChanges">保存修改</button>
+            <button type="button" class="tbtn" id="dreamEditCancel" data-i18n="cancelDreamEdit">取消</button>
+          </div>
+          <p id="dreamEditStatus" role="status"></p>
+        </form>
         <div id="privateDreamActions" class="detail-actions" hidden>
           <span id="privateDreamPublish"></span>
-          <button type="button" class="tbtn" id="privateDreamEdit" data-i18n="editDream">继续编辑</button>
           <button type="button" class="tbtn" id="privateDreamExport" data-i18n="tSave">保存为图片</button>
         </div>
         <section id="communityReactions" class="dream-detail-panel" hidden></section>
@@ -131,6 +148,7 @@
           </div>
           <p data-i18n="touchSoundHint">开启后，碰到画布上的文字才会发声。</p>
           <label class="setting-row" for="soundVolume"><span data-i18n="soundVolume">音量</span><input id="soundVolume" type="range" min="0" max="100" value="40"></label>
+          <label class="setting-row" for="ambientVolume"><span data-i18n="ambientVolume">氛围音乐</span><input id="ambientVolume" type="range" min="0" max="100" value="30"></label>
         </div>
       </section>
     </div>
@@ -142,7 +160,16 @@
       <canvas id="bg" aria-hidden="true"></canvas>
       <canvas id="cv" aria-hidden="true" data-i18n-aria="aCanvas" aria-label="由梦境文字组成的图像"></canvas>
     </div>
-    <div class="studio-art-footer"><span data-i18n="touchArtHint">拖动画布，拨动文字</span><span id="studioArtMode"></span></div>
+    <div class="studio-art-footer">
+      <span data-i18n="touchArtHint">拖动画布，拨动文字</span>
+      <div class="studio-art-controls">
+        <span id="studioArtMode"></span>
+        <button type="button" id="btnStudioSound" role="switch" aria-checked="false" data-i18n-aria="tSound" aria-label="梦境音景">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM15 9a4.2 4.2 0 0 1 0 6M18 6a8.5 8.5 0 0 1 0 12"/></svg>
+          <span id="studioSoundLabel" aria-hidden="true">声音关</span>
+        </button>
+      </div>
+    </div>
   </section>
   <div id="cap" aria-live="polite"></div>
   <section id="dock">

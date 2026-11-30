@@ -187,3 +187,5 @@ Status: local handoff; not committed, pushed, merged or deployed. Based on main 
 - Anchored the studio composer to the bottom and let the existing canvas fill the space above it.
 - Made ranked elements clickable using the same matched post IDs that produce the counts. Refined the feed’s bylines and image-first reading order, and aligned archive details and actions with the shared cards and controls.
 - Kept touch-only sound and gave each mood a plucked-string voice with a short harmonic envelope.
+- Added an archive detail editor with private title, text and mood, a live picture preview, and the recognised words and elements next to the artwork.
+- Added quiet mood-chord phrases with an independent ambience level and automatic pause outside artwork views.

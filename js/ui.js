@@ -24,7 +24,7 @@ function renderSampleChoices(){
   const select=$('#sampleChoice');
   select.replaceChildren(new Option(tx('sampleChoice'),''),group(tx('samples'),examples));
   const saved=archiveEntries().filter(item=>!item._preset);
-  if(saved.length)select.append(group(tx('archTitle'),saved.map(item=>({...item,title:item.text.trim().slice(0,35)}))));
+  if(saved.length)select.append(group(tx('archTitle'),saved.map(item=>({...item,title:archiveEntryTitle(item)}))));
 }
 $('#sampleChoice').onchange=event=>{
   if(!event.target.value)return;
@@ -51,6 +51,7 @@ inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposi
 $('#form').addEventListener('submit',e=>{e.preventDefault();const t=inp.value.trim();if(!t)return;clearTimeout(liveT);inp.value='';autosize();inp.blur();commit(t,'user');});
 $('#archClose').onclick=()=>location.hash='create';
 $('#btnSound').onclick=()=>Snd.toggle();
+$('#btnStudioSound').onclick=()=>Snd.toggle();
 $('#btnLang').onclick=()=>setLang(LANG==='en'?'zh':'en');
 $('#btnSave').onclick=()=>{if(typeof exportPNG==='function')exportPNG();};
 $('#viewSky').onclick=()=>setSkyView('sky');$('#viewList').onclick=()=>setSkyView('list');
