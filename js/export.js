@@ -8,11 +8,10 @@ function wrapText(c,text,maxW,maxLines){
   return out;
 }
 function buildExport(){
-  const top=$('#top').getBoundingClientRect().bottom-6,bot=$('#cap').getBoundingClientRect().top+2,s=DPR;
-  const ph=Math.max(120,bot-top),foot=96,o=document.createElement('canvas');o.width=Math.round(W*s);o.height=Math.round((ph+foot)*s);
+  const s=DPR,ph=H,foot=96,o=document.createElement('canvas');o.width=Math.round(W*s);o.height=Math.round((ph+foot)*s);
   const c=o.getContext('2d');c.fillStyle='#050507';c.fillRect(0,0,o.width,o.height);
-  const b=$('#bg');if(b&&b.width)c.drawImage(b,0,top,W,ph,0,0,W*s,ph*s);
-  c.drawImage(cv,0,top*s,W*s,ph*s,0,0,W*s,ph*s);
+  const b=$('#bg');if(b&&b.width)c.drawImage(b,0,0,o.width,ph*s);
+  c.drawImage(cv,0,0,o.width,ph*s);
   c.scale(s,s);c.textAlign='center';c.textBaseline='alphabetic';
   const names=cur?cur.names.map(sceneName).join(' · '):'',u=E.ui;
   c.font=`500 14px ${FONT}`;c.fillStyle='#ebe6dc';c.fillText(names,W/2,ph+22);

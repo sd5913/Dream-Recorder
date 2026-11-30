@@ -29,7 +29,7 @@ function renderCommunityReactions(id, engagement, signal) {
   if(!engagement)return;
   const make=(tag)=>document.createElement(tag);
   const button=()=>{const node=make('button');node.type='button';node.className='tbtn';return node;};
-  const controls=make('div');controls.className='detail-actions';
+  const controls=$('#communityReactionActions');controls.replaceChildren();controls.hidden=false;
   const like=button(),reply=button(),cancel=button(),submit=button();
   submit.type='submit';
   controls.append(like,reply);
@@ -39,7 +39,7 @@ function renderCommunityReactions(id, engagement, signal) {
   text.id='communityComment';text.maxLength=280;text.rows=2;text.required=true;
   label.htmlFor=text.id;
   formActions.className='detail-actions';formActions.append(submit,cancel);form.append(label,text,formActions);
-  panel.append(controls,heading,list,limit,status);
+  panel.append(heading,list,limit,status);
   let mode='comment',pending=false;
   const drafts={comment:'',reply:''};
   function setMode(next){

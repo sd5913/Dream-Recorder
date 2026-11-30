@@ -2,7 +2,7 @@
 Object.assign(STR.zh,{classroomBadge:'课堂演示 · 模拟数据'});
 Object.assign(STR.en,{classroomBadge:'Classroom demo · simulated data'});
 
-let classroomActive=false, classroomArchive=[], classroomPosts=[], classroomDraft='';
+let classroomActive=false, classroomArchive=[], classroomPosts=[], classroomDraft='', previousCommunityFilters;
 function seedClassroom(){
   const examples=studioExamples(), now=Date.now();
   classroomArchive=examples.slice(0,3).map((item,i)=>({id:'classroom-'+i,text:item.text,emo:item.emo,ts:now-i*86400000}));
@@ -26,7 +26,14 @@ async function classroomCommunity(path,options={}){
   const [id,action]=url.pathname.split('/').slice(3);
   const method=options.method||'GET';
   const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'content-type':'application/json'}});
-  if(!id&&method==='GET')return json({posts:classroomPosts.map(classroomPublicPost),nextCursor:null});
+  if(id==='trends'&&method==='GET')return json({dreams:classroomPosts.map(({text})=>({text}))});
+  if(!id&&method==='GET'){
+    const q=(url.searchParams.get('q')||'').toLowerCase(),mood=url.searchParams.get('mood');
+    const posts=classroomPosts.filter(post=>(!mood||mood===post.mood)&&
+      (!q||post.title.toLowerCase().includes(q)||(post.showText&&post.text.toLowerCase().includes(q))));
+    if(url.searchParams.get('order')==='liked')posts.sort((a,b)=>b.likes-a.likes||b.createdAt-a.createdAt);
+    return json({posts:posts.map(classroomPublicPost),nextCursor:null});
+  }
   if(id==='mine'){
     const authored=classroomPosts.filter(post=>post.sourceId).map(post=>({...classroomPublicPost(post),sourceId:post.sourceId}));
     return url.searchParams.has('source')?json({post:authored.find(p=>p.sourceId===url.searchParams.get('source'))||null}):json({posts:authored,nextCursor:null});
@@ -64,8 +71,14 @@ addEventListener('keydown',event=>{
   flushSave();
   clearTimeout(liveT);
   token++;
-  if(!classroomActive){classroomDraft=$('#inp').value;if(!classroomPosts.length)seedClassroom();}
+  if(!classroomActive){
+    classroomDraft=$('#inp').value;
+    previousCommunityFilters=communityFilters;
+    communityFilters={q:'',mood:'',order:'recent'};
+    if(!classroomPosts.length)seedClassroom();
+  }else communityFilters=previousCommunityFilters;
   classroomActive=!classroomActive;
+  $('#communityQuery').value=communityFilters.q;
   $('#inp').value=classroomActive?'':classroomDraft;autosize();
   $('#classroomBadge').hidden=!classroomActive;
   $('#btnImport').disabled=classroomActive;

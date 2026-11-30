@@ -28,6 +28,7 @@ const communityDreamPrefix = '#community/';
 let communityDreamRequest, communityDreamFrame = 0;
 let communityDreamParts = [], communityDreamWidth = 0, communityDreamHeight = 0, communityDreamScale = 1;
 let communityDreamLast = 0;
+let communityDreamMood = 'calm';
 let activeDreamRoute = '';
 
 function setCommunityDreamMessage(node, key) {
@@ -80,15 +81,18 @@ function drawCommunityDream(now) {
 
 function stirCommunityDream(x, y) {
   const range = Math.max(26, communityDreamScale * .33);
+  let hit=false;
   for (const particle of communityDreamParts) {
     const dx = communityDreamWidth / 2 + particle.ux * communityDreamScale + particle.dx - x;
     const dy = communityDreamHeight / 2 + particle.uy * communityDreamScale + particle.dy - y;
     const distance = Math.hypot(dx, dy);
+    if(distance<=Math.max(14,communityDreamScale*.085))hit=true;
     if (distance >= range) continue;
     const strength = (1 - distance / range) * (reduce ? 24 : 78);
     particle.vx = clamp(particle.vx + Math.cos(Math.atan2(dy, dx)) * strength, -170, 170);
     particle.vy = clamp(particle.vy + Math.sin(Math.atan2(dy, dx)) * strength, -170, 170);
   }
+  if(hit&&communityDreamWidth&&communityDreamHeight)Snd.pluck(x/communityDreamWidth,y/communityDreamHeight,communityDreamMood);
 }
 
 function stirFromPointer(event) {
@@ -121,8 +125,10 @@ function beginDreamRoute(route, isPrivate) {
   communityDream.setAttribute('aria-label', tx(isPrivate?'privateDream':'communityDetail'));
   communityDream.removeAttribute('aria-labelledby');
   communityDreamContent.hidden = communityDreamShare.hidden = communityDreamLink.hidden = true;
+  $('#communityDreamBody').hidden=false;
   $('#privateDreamActions').hidden = true;
   $('#communityReactions').hidden = true;
+  $('#communityReactionActions').hidden=true;
   const back=$('#communityDreamBack');
   back.dataset.i18n=isPrivate?'backArchive':'communityBack';
   back.textContent=tx(back.dataset.i18n);
@@ -136,7 +142,8 @@ function beginDreamRoute(route, isPrivate) {
 async function showDreamPicture(text, mood, request) {
   await ensureFont(text);
   if (request.signal.aborted) return;
-  communityDreamParts = exampleWords(text, EMO[mood]?mood:'calm', 800)
+  communityDreamMood=EMO[mood]?mood:'calm';
+  communityDreamParts = exampleWords(text, communityDreamMood, 800)
     .map(part => ({ ...part, dx: 0, dy: 0, vx: 0, vy: 0 }));
   sizeCommunityDream();
   communityDreamLast = performance.now();
@@ -168,6 +175,9 @@ async function openCommunityDream(id) {
     $('#communityDreamMeta').textContent = [author, emoName(post.mood), date].join(' · ');
     $('#communityDreamText').textContent = post.text;
     $('#communityDreamText').hidden=post.showText===false;
+    $('#communityDreamBody').hidden=post.showText===false;
+    $('#communityDreamBodyTitle').dataset.i18n='aboutDream';
+    $('#communityDreamBodyTitle').textContent=tx('aboutDream');
     communityDream.setAttribute('aria-labelledby', 'communityDreamTitle');
     communityDreamContent.hidden = communityDreamShare.hidden = false;
     setCommunityDreamMessage(communityDreamStatus, '');
@@ -186,10 +196,12 @@ function renderPrivateDreamRoute(key) {
   try{id=decodeURIComponent(key);}catch{}
   const entry=archiveEntries().find(item=>item.id===id);
   if(!entry){setCommunityDreamMessage(communityDreamStatus,'communityDreamMissing');return;}
-  communityDreamTitle.textContent=entry.text.trim().slice(0,55);
+  communityDreamTitle.textContent=archiveDreamTitle(entry.text);
   $('#communityDreamMeta').textContent=[entry._preset?tx('samples'):new Date(entry.ts).toLocaleDateString(document.documentElement.lang),emoName(entry.emo||'calm')].join(' · ');
   $('#communityDreamText').textContent=entry.text;
   $('#communityDreamText').hidden=false;
+  $('#communityDreamBodyTitle').dataset.i18n='dreamOriginal';
+  $('#communityDreamBodyTitle').textContent=tx('dreamOriginal');
   communityDream.setAttribute('aria-labelledby','communityDreamTitle');
   communityDreamContent.hidden=$('#privateDreamActions').hidden=false;
   setCommunityDreamMessage(communityDreamStatus,'');
@@ -220,6 +232,7 @@ function renderCommunityDreamRoute() {
     stopCommunityDreamPicture();
     communityDream.hidden=true;
     $('#communityReactions').replaceChildren();
+    $('#communityReactionActions').replaceChildren();
   }
 }
 

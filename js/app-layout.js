@@ -4,6 +4,10 @@ Object.assign(STR.zh,{mainNav:'主导航',createNav:'创作',archTitle:'我的�
 Object.assign(STR.en,{mainNav:'Main navigation',createNav:'Create',archTitle:'My dreams',settings:'Settings',guestState:'Guest',archiveDefault:'Archive view',soundVolume:'Volume',saveDream:'Save dream',sampleChoice:'Examples and my dreams',autoMood:'Auto-detect',editDream:'Continue editing',privateDream:'Private dream',backArchive:'Back to my dreams',signToEngage:'Sign in with GitHub to publish, like and comment'});
 Object.assign(STR.zh,{languageSetting:'界面语言',liveHint:'继续写，画面会跟着变，点「保存梦境」存档'});
 Object.assign(STR.en,{languageSetting:'Language',liveHint:'The picture follows as you write. Choose Save dream to keep it.'});
+Object.assign(STR.zh,{studioHeading:'把梦写成一幅画',brandSubtitle:'梦境记录',touchArtHint:'拖动画布，拨动文字',voiceShort:'语音',studioBoot:'示例画布',studioLive:'实时预览',archiveIntro:'回看旧梦，或者选一幅想分享的梦境。',communityHeading:'梦境社区',communityIntro:'点开一幅梦，拨动别人的文字。',aboutDream:'关于这条梦',dreamOriginal:'梦境原文',soundOffLabel:'关闭',soundOnLabel:'开启',touchSoundHint:'开启后，碰到画布上的文字才会发声。'});
+Object.assign(STR.en,{studioHeading:'Turn your dream into a picture',brandSubtitle:'Dream journal',touchArtHint:'Drag to stir the words',voiceShort:'Voice',studioBoot:'Example canvas',studioLive:'Live preview',archiveIntro:'Revisit your dreams or choose one to share.',communityHeading:'Dream community',communityIntro:'Open a dream and stir its words.',aboutDream:'About this dream',dreamOriginal:'Dream text',soundOffLabel:'Off',soundOnLabel:'On',touchSoundHint:'Sound plays when you touch the words on a canvas.'});
+Object.assign(STR.zh,{archiveFilterLabel:'筛选档案',archiveAll:'全部',archiveMine:'我的记录',noPersonalDreams:'你还没有保存梦境。'});
+Object.assign(STR.en,{archiveFilterLabel:'Filter your archive',archiveAll:'All',archiveMine:'My entries',noPersonalDreams:'You haven’t saved a dream yet.'});
 
 function studioExamples(){
   const entries=[
@@ -18,14 +22,22 @@ function studioExamples(){
 }
 
 const archiveDefault=$('#archiveDefault');
+skyView='list';
 try{const value=localStorage.getItem('dream-recorder-archive-view');if(value==='list'||value==='sky')skyView=value;}catch{}
 archiveDefault.value=skyView;
 archiveDefault.onchange=()=>{
   try{localStorage.setItem('dream-recorder-archive-view',archiveDefault.value);}catch{}
   setSkyView(archiveDefault.value);
 };
+$('#archiveFilters').onclick=event=>{
+  const button=event.target.closest('button[data-filter]');
+  if(!button)return;
+  archiveListFilter=button.dataset.filter;
+  for(const option of $('#archiveFilters').querySelectorAll('button'))option.setAttribute('aria-pressed',String(option===button));
+  renderArchive();
+};
 
-let archiveScroll=0, appSection='', resumeSky=false;
+let archiveScroll=0, appSection='', resumeSky=false, studioSized=false;
 function renderAppRoute(){
   const route=location.hash.slice(1);
   const section=route.startsWith('archive')?'archive':route.startsWith('community')?'community':'create';
@@ -34,6 +46,11 @@ function renderAppRoute(){
   document.body.dataset.page=section;
   const privateEntry=route.startsWith('archive/');
   $('#ui').inert=!$('#entry').hidden||section!=='create';
+  if($('#entry').hidden&&!studioSized){
+    studioSized=true;
+    resize();
+    if(cur)parts=spawn(buildList(cur),true);
+  }
   for(const link of document.querySelectorAll('#appNav a')){
     if(link.dataset.route===section)link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');

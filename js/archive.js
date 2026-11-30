@@ -1,6 +1,7 @@
 'use strict';
 /* ---------- archive ---------- */
 const KEY='dream-recorder-v1',LEGACY_KEY='dream-recorder-demo-v1';let archive=[],legacyArchive=[],archiveExamples=[];
+let archiveListFilter='all';
 try{const a=JSON.parse(localStorage.getItem(KEY)||'[]');archive=Array.isArray(a)?a.filter(a=>a&&typeof a.text==='string'&&a.text.trim()).slice(0,24):[];}catch(e){archive=[];}
 try{const a=JSON.parse(localStorage.getItem(LEGACY_KEY)||'[]');legacyArchive=Array.isArray(a)?a.filter(a=>a&&typeof a.text==='string'&&a.text.trim()):[];}catch(e){}
 function archiveEntries(){
@@ -38,6 +39,7 @@ function save(text,emo){
   renderArchive();toast(tx(result));return true;
 }
 const pad2=n=>String(n).padStart(2,'0');
+function archiveDreamTitle(text){return text.trim().split(/[。！？!?\n]/u)[0].slice(0,45)||text.trim().slice(0,45);}
 function renderArchive(){
   const entries=archiveEntries();$('#archN').textContent=entries.length;
   if(typeof updateCommunityPublishControls==='function')updateCommunityPublishControls();
@@ -46,15 +48,20 @@ function renderArchive(){
     for(const canvas of g.querySelectorAll('canvas'))communityCoverObserver.unobserve(canvas);
   }
   g.textContent='';
-  if(!entries.length){const d=document.createElement('p');d.className='empty';d.textContent=tx('empty');g.append(d);return;}
-  entries.forEach(a=>{
+  const visibleEntries=archiveListFilter==='mine'?entries.filter(entry=>!entry._preset):entries;
+  if(!visibleEntries.length){const d=document.createElement('p');d.className='empty';d.textContent=tx(archiveListFilter==='mine'?'noPersonalDreams':'empty');g.append(d);}
+  visibleEntries.forEach(a=>{
     const w=document.createElement('div');w.className='card';
     const b=document.createElement('button');b.className='card';b.style.cssText='display:flex;flex-direction:column;gap:6px;text-align:left;width:100%';
     const d=new Date(a.ts);
     if(a.thumb){const im=document.createElement('img');im.src=a.thumb;im.alt='';b.append(im);}
     else if(typeof drawCommunityCover==='function'){const canvas=document.createElement('canvas');observeDreamCover(canvas,a.text,a.emo);b.append(canvas);}
     const m=document.createElement('span');m.className='meta';m.textContent=(a._preset?tx('samples'):`${pad2(d.getMonth()+1)}/${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`)+' · '+emoName(a.emo||'calm');
-    const t=document.createElement('span');t.className='txt';t.textContent=a.text;b.append(m,t);
+    const title=document.createElement('strong');title.className='card-title';title.textContent=archiveDreamTitle(a.text);
+    const t=document.createElement('span');t.className='txt';t.textContent=a.text;
+    b.append(title);
+    if(t.textContent!==title.textContent)b.append(t);
+    b.append(m);
     b.onclick=()=>openPrivateDream(a);
     const x=document.createElement('button');x.className='del';x.textContent='×';x.setAttribute('aria-label',tx('del'));
     x.onclick=()=>{if(removeArchiveEntry(a))renderArchive();};

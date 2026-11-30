@@ -144,6 +144,8 @@ function labelledPublishField(labelText, field) {
 
 function showPublishForm(dream, action, view) {
   const form = document.createElement('form');
+  form.id='publicDreamForm';
+  const fields=document.createElement('div');fields.className='publish-fields';
   const title = document.createElement('input');
   title.name = 'title';
   title.required = true;
@@ -164,7 +166,7 @@ function showPublishForm(dream, action, view) {
     '画布和封面会使用下面的文字。即使不显示正文，文字仍可能在画布上读到。',
     'The canvas and cover use the words below. They may be readable in the artwork even when the separate text is hidden.'
   );
-  form.append(notice,
+  fields.append(notice,
     labelledPublishField(publishWords('公开标题', 'Public title'), title),
     labelledPublishField(publishWords('用于画布的公开文字', 'Public words for the artwork'), body),
     labelledPublishField(publishWords('显示名（选填）', 'Display name (optional)'), name));
@@ -179,20 +181,33 @@ function showPublishForm(dream, action, view) {
   const cover=document.createElement('canvas');
   cover.width=360;cover.height=220;cover.className='publish-thumb';cover.hidden=true;
   cover.setAttribute('aria-label',publishWords('公开封面预览','Public cover preview'));
+  const preview=document.createElement('div');preview.className='publish-preview';preview.tabIndex=-1;
+  const previewTitle=document.createElement('h3');
+  previewTitle.textContent=publishWords('公开作品预览','Public artwork preview');
+  const emptyPreview=document.createElement('p');
+  emptyPreview.textContent=publishWords('写入公开文字后，这里会显示封面。','The cover appears here when you enter public words.');
+  preview.append(previewTitle,emptyPreview,cover);
   function updateCover(){
     cover.hidden=!body.value.trim();
+    emptyPreview.hidden=!cover.hidden;
     if(!cover.hidden)drawCommunityCover(cover,body.value.trim(),dream.emo);
   }
   let coverTimer;
   body.addEventListener('input',()=>{
     clearTimeout(coverTimer);coverTimer=setTimeout(()=>{if(publishViewActive(view))updateCover();},160);
   });
-  form.append(useOriginal,label,cover);
+  fields.append(useOriginal,label);
 
   const submit = document.createElement('button');
   submit.className = 'publish-primary';
   submit.textContent = publishWords('确认发布', 'Confirm publication');
-  form.append(submit);
+  const showPreview=makePublishButton(publishWords('查看公开预览 ↓','Review public preview ↓'),()=>{
+    if(!form.reportValidity()||!body.value.trim())return;
+    updateCover();preview.focus({preventScroll:true});preview.scrollIntoView({block:'start'});
+  },'tbtn publish-review');
+  fields.append(showPreview);
+  preview.append(submit);
+  form.append(fields,preview);
   form.onsubmit = async event => {
     event.preventDefault();
     if (!title.value.trim() || !body.value.trim()) {

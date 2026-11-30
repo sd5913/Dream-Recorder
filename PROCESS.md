@@ -177,3 +177,9 @@ Status: local handoff; not committed, pushed, merged or deployed. Based on main 
 - Kept the original dream recognition, word physics, PNG export, archive storage and 3D sky. Open from the sky now goes through a dream detail.
 - Added D1-backed likes and comments, a separate public cover generated from the approved words, and an in-memory classroom mode.
 - Reduced audio levels and repeat work, bounded polyphony, and stopped and disconnected both oscillators in each old chord voice.
+
+## 30 Nov 2026 · Approved layout, community discovery and touch-only sound
+
+- Matched the approved studio layout with a bordered canvas, separate caption and compact composer underneath. The original renderer now draws within that canvas area.
+- Matched archive and community cards and the two-column detail structure, with single-column layouts on phones. Added search, mood filtering, sorting and a seven-day element ranking.
+- Made the sound switch explicit in settings. Removed the continuous bed and generation sounds. Touching words in the studio or either detail plays a short mood-scale note.

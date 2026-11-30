@@ -12,6 +12,8 @@ Object.assign(STR.en, {
   communityEmpty: 'There are no public dreams yet.', communityUnavailable: 'The community is unavailable right now.',
   communityMore: 'Load more', communityRetry: 'Retry'
 });
+Object.assign(STR.zh,{communitySearchLabel:'搜索公开梦境',searchButton:'搜索',communityOrder:'社区排序',allMoods:'全部情绪',recentFirst:'最新',mostLiked:'最多喜欢',trendsTitle:'近 7 天梦境元素',trendsScope:'统计最近 60 篇公开梦境，同一元素每篇只计一次。',trendCount:n=>n+' 篇梦境',trendsEmpty:'近 7 天暂无可统计的梦境元素。',noSearchResults:'没有找到匹配的公开梦境。'});
+Object.assign(STR.en,{communitySearchLabel:'Search public dreams',searchButton:'Search',communityOrder:'Sort community dreams',allMoods:'All moods',recentFirst:'Latest',mostLiked:'Most liked',trendsTitle:'Trending dream elements · 7 days',trendsScope:'Based on up to 60 recent public dreams, counted once per dream.',trendCount:n=>n+(n===1?' dream':' dreams'),trendsEmpty:'No dream elements to rank in the past 7 days.',noSearchResults:'No public dreams match your search.'});
 
 const communityFeed = $('#communityFeed');
 const communityFeedList = $('#communityFeedList');
@@ -19,6 +21,50 @@ const communityFeedStatus = $('#communityFeedStatus');
 const communityFeedMore = $('#communityFeedMore');
 const communityFeedHosted = $('#communityFeedHosted');
 let communityFeedRequest, communityFeedCursor = null, communityFeedScroll=0;
+let communityFilters={q:'',mood:'',order:'recent'},trendRequest;
+
+function renderCommunityControls(){
+  const mood=$('#communityMood'),order=$('#communityOrder');
+  mood.replaceChildren(new Option(tx('allMoods'),''),...Object.keys(EMO).map(key=>new Option(emoName(key),key)));
+  order.replaceChildren(new Option(tx('recentFirst'),'recent'),new Option(tx('mostLiked'),'liked'));
+  mood.value=communityFilters.mood;order.value=communityFilters.order;
+}
+
+function applyCommunityFilters(){
+  communityFilters={q:$('#communityQuery').value.trim(),mood:$('#communityMood').value,order:$('#communityOrder').value};
+  clearCommunityFeed();
+  loadCommunityFeed(null);
+}
+$('#communitySearch').onsubmit=event=>{event.preventDefault();applyCommunityFilters();};
+$('#communityQuery').onsearch=()=>{if(!$('#communityQuery').value&&communityFilters.q)applyCommunityFilters();};
+$('#communityMood').onchange=$('#communityOrder').onchange=applyCommunityFilters;
+
+async function loadCommunityTrends(){
+  trendRequest?.abort();
+  const request=new AbortController();trendRequest=request;
+  const status=$('#communityTrendStatus'),list=$('#communityTrendList');
+  list.replaceChildren();status.textContent=tx('communityLoading');
+  try{
+    const response=await communityFetch('/api/community/trends',{signal:AbortSignal.any([request.signal,AbortSignal.timeout(8000)])});
+    if(!response.ok)throw Error('Trends unavailable');
+    const {dreams}=await response.json();
+    if(request.signal.aborted)return;
+    const counts=new Map();
+    for(const dream of dreams){
+      const names=new Set(matchScenes(dream.text).map(hit=>hit.name));
+      for(const name of names)counts.set(name,(counts.get(name)||0)+1);
+    }
+    const leaders=[...counts].sort(([a,x],[b,y])=>y-x||sceneName(a).localeCompare(sceneName(b),document.documentElement.lang)).slice(0,5);
+    status.textContent=leaders.length?'':tx('trendsEmpty');
+    for(const [name,count] of leaders){
+      const row=document.createElement('li'),label=document.createElement('span'),number=document.createElement('span');
+      label.textContent=sceneName(name);number.textContent=tx('trendCount',count);row.append(label,number);list.append(row);
+    }
+  }catch{
+    if(!request.signal.aborted)status.textContent=tx('communityUnavailable');
+  }
+}
+$('#communityTrends').ontoggle=()=>{if($('#communityTrends').open&&!communityFeed.hidden)loadCommunityTrends();};
 
 function communityFeedMessage(key) {
   if (key) communityFeedStatus.dataset.i18n = key;
@@ -45,15 +91,17 @@ function communityFeedCard(post) {
   }
   const title = document.createElement('strong');
   title.textContent = post.title;
+  const mood=document.createElement('span');mood.className='community-feed-mood';mood.textContent=emoName(post.mood);
   const summary = document.createElement('p');
+  summary.className='community-feed-excerpt';
   summary.textContent = post.excerpt;
   const meta = document.createElement('p');
   meta.className = 'community-feed-meta';
   const date = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: 'medium' }).format(post.createdAt);
-  meta.textContent = [post.displayName || tx('communityAnonymous'), emoName(post.mood), date].join(' · ');
+  meta.textContent = [post.displayName || tx('communityAnonymous'), date].join(' · ');
   const counts=document.createElement('p');counts.className='community-feed-counts';
   counts.textContent='♡ '+(post.likes||0)+' · 💬 '+(post.commentCount||0);
-  anchor.append(artwork,title);
+  anchor.append(artwork,mood,title);
   if(post.excerpt)anchor.append(summary);
   anchor.append(meta,counts);
   item.append(anchor);
@@ -68,16 +116,18 @@ async function loadCommunityFeed(cursor) {
   communityFeedHosted.hidden = true;
   communityFeedMessage('communityLoading');
   try {
-    const query = cursor ? '?cursor=' + encodeURIComponent(cursor) : '';
-    const response = await communityFetch('/api/community' + query, {
+    const params=new URLSearchParams(communityFilters);
+    if(cursor)params.set('cursor',cursor);
+    const response = await communityFetch('/api/community?' + params, {
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(8000)])
     });
     if (!response.ok) throw new Error('Community feed unavailable');
     const { posts, nextCursor } = await response.json();
     if (request.signal.aborted) return;
-    for (const post of posts) communityFeedList.append(communityFeedCard(post));
+    const seen=new Set([...communityFeedList.querySelectorAll('a')].map(link=>link.hash));
+    for(const post of posts)if(!seen.has('#community/'+encodeURIComponent(post.id)))communityFeedList.append(communityFeedCard(post));
     communityFeedCursor = nextCursor;
-    communityFeedMessage(communityFeedList.childElementCount ? '' : 'communityEmpty');
+    communityFeedMessage(communityFeedList.childElementCount?'':communityFilters.q||communityFilters.mood?'noSearchResults':'communityEmpty');
     communityFeedMore.textContent = tx('communityMore');
     communityFeedMore.hidden = !nextCursor;
   } catch {
@@ -114,12 +164,15 @@ function clearCommunityFeed(){
 function renderCommunityFeedRoute() {
   if (location.hash !== '#community') {
     communityFeedRequest?.abort();
+    trendRequest?.abort();
     if(!communityFeed.hidden)communityFeedScroll=communityFeed.scrollTop;
     communityFeed.hidden = true;
     return;
   }
   if (!communityFeed.hidden) return;
   communityFeed.hidden = false;
+  renderCommunityControls();
+  if($('#communityTrends').open)loadCommunityTrends();
   if (communityFeedList.childElementCount){communityFeed.scrollTop=communityFeedScroll;return;}
   communityFeedCursor = null;
   clearCommunityFeed();

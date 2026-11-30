@@ -7,7 +7,7 @@ const DUST=[];{const r=rng(20261115);for(let i=0;i<110;i++)DUST.push({x:r(),y:r(
 const par={x:0,y:0,tx:0,ty:0};let bgTick=0,bgHue=200;
 addEventListener('pointermove',e=>{par.tx=(e.clientX/innerWidth-.5);par.ty=(e.clientY/innerHeight-.5);},{passive:true});
 addEventListener('deviceorientation',e=>{if(e.gamma==null)return;par.tx=clamp(e.gamma/45,-1,1)*.5;par.ty=clamp((e.beta-45)/45,-1,1)*.5;},{passive:true});
-function sizeBg(){if(!bgc)return;bgc.width=Math.round(innerWidth);bgc.height=Math.round(innerHeight);drawBg(0,true);}
+function sizeBg(){if(!bgc)return;bgc.width=Math.round(W);bgc.height=Math.round(H);drawBg(0,true);}
 function drawBg(dt,force){
   if(!bgx)return;
   if(!force){if(reduce)return;if((bgTick++)&1)return;}

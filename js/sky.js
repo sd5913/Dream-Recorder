@@ -82,6 +82,7 @@ function sizeSky(){
 }
 function setSkyView(v){
   skyView=v;const on=v==='sky';$('#sky').hidden=!on;$('#grid').hidden=on;$('#skyInfo').hidden=!on;
+  if($('#archiveFilters'))$('#archiveFilters').hidden=on;
   $('#viewSky').setAttribute('aria-pressed',String(on));$('#viewList').setAttribute('aria-pressed',String(!on));
   stopSky();if(on&&!$('#arch').hidden){rebuildSky();sizeSky();skyCanvas.setAttribute('aria-label',tx('skyAria',archiveEntries().length));renderSkyInfo();skyFrame();}
 }
