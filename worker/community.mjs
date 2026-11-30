@@ -4,8 +4,9 @@ const idPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const moods = new Set(['calm', 'joy', 'fear', 'sad', 'strange', 'nostalgia']);
 const jpegPattern = /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]*={0,2}$/;
 const feedColumns = 'id, title, excerpt, display_name AS displayName, mood, thumbnail, created_at AS createdAt';
+const likeCount='(SELECT count(*) FROM community_likes WHERE post_id=community_posts.id)';
 
-async function readPost(request) {
+async function readJson(request, limit) {
   if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) return null;
   if (!request.body) return null;
   const reader = request.body.getReader();
@@ -15,26 +16,47 @@ async function readPost(request) {
     const { done, value } = await reader.read();
     if (done) break;
     size += value.byteLength;
-    if (size > 112000) {
+    if (size > limit) {
       await reader.cancel();
       return null;
     }
     raw += decoder.decode(value, { stream: true });
   }
 
-  let data;
-  try { data = JSON.parse(raw + decoder.decode()); } catch { return null; }
-  const { sourceId, title, text, displayName = '', mood, thumbnail = '' } = data ?? {};
+  try { return JSON.parse(raw + decoder.decode()); } catch { return null; }
+}
+
+async function readPost(request) {
+  const data = await readJson(request, 112000);
+  const { sourceId, title, text, displayName = '', mood, thumbnail = '', showText = true } = data ?? {};
   const valid = (value, max, required = true) =>
     typeof value === 'string' && value.length <= max && (!required || Boolean(value.trim()));
   if (!valid(sourceId, 128) || !valid(title, 100) || !valid(text, 10000) ||
       !valid(displayName, 40, false) || !moods.has(mood) ||
-      !valid(thumbnail, 64000, false) || (thumbnail && !jpegPattern.test(thumbnail))) return null;
-  return { sourceId, title: title.trim(), text: text.trim(), displayName: displayName.trim(), mood, thumbnail };
+      typeof showText !== 'boolean' || !valid(thumbnail, 64000, false) || (thumbnail && !jpegPattern.test(thumbnail))) return null;
+  return { sourceId, title: title.trim(), text: text.trim(), displayName: displayName.trim(), mood, thumbnail, showText };
 }
 
 async function listPosts(db, url, json, owner) {
   const filters = [], values = [];
+  const order=url.searchParams.get('order')||'recent';
+  const popular=!owner&&order==='liked';
+  if(!owner){
+    const term=(url.searchParams.get('q')||'').trim(),mood=url.searchParams.get('mood');
+    if(term.length>100||(mood&&!moods.has(mood))||!['recent','liked'].includes(order))return json({error:'Invalid filter'},400);
+    if(term){
+      filters.push('(instr(lower(title),lower(?))>0 OR instr(lower(CASE WHEN show_text=1 THEN body ELSE \'\' END),lower(?))>0)');
+      values.push(term,term);
+    }
+    if(mood){filters.push('mood=?');values.push(mood);}
+    const selection=url.searchParams.get('ids');
+    if(selection!==null){
+      const ids=selection.split(',');
+      if(ids.length>60||ids.some(id=>!idPattern.test(id)))return json({error:'Invalid selection'},400);
+      filters.push('id IN ('+ids.map(()=>'?').join(',')+')');
+      values.push(...ids);
+    }
+  }
   if (owner) {
     filters.push('owner_id = ?');
     values.push(owner.id);
@@ -48,20 +70,55 @@ async function listPosts(db, url, json, owner) {
   }
   const cursor = url.searchParams.get('cursor');
   if (cursor !== null) {
-    const [stamp, id, extra] = cursor.split('.');
-    if (!/^\d{1,13}$/.test(stamp) || !idPattern.test(id) || extra !== undefined) {
+    const parts=cursor.split('.');
+    const score=popular?parts.shift():null;
+    const [stamp,id]=parts;
+    if (parts.length!==2||!/^\d{1,13}$/.test(stamp)||!idPattern.test(id)||(popular&&!/^\d{1,10}$/.test(score))) {
       return json({ error: 'Invalid cursor' }, 400);
     }
-    filters.push('(created_at, id) < (?, ?)');
-    values.push(Number(stamp), id);
+    filters.push(popular?'('+likeCount+', created_at, id) < (?, ?, ?)':'(created_at, id) < (?, ?)');
+    if(popular)values.push(Number(score));
+    values.push(Number(stamp),id);
   }
   const where = filters.length ? ' WHERE ' + filters.join(' AND ') : '';
-  const columns = owner ? feedColumns + ', source_id AS sourceId' : feedColumns;
-  const { results } = await db.prepare('SELECT ' + columns + ' FROM community_posts' + where + ' ORDER BY created_at DESC, id DESC LIMIT ?')
+  const columns = owner ? feedColumns + ', source_id AS sourceId' : feedColumns +
+    ', '+likeCount+' AS likes' +
+    ', (SELECT count(*) FROM community_comments WHERE post_id=community_posts.id) AS commentCount';
+  const { results } = await db.prepare('SELECT '+columns+' FROM community_posts'+where+' ORDER BY '+(popular?'likes DESC, ':'')+'created_at DESC, id DESC LIMIT ?')
     .bind(...values, pageSize + 1).all();
   const posts = results.slice(0, pageSize);
   const last = posts.at(-1);
-  return json({ posts, nextCursor: results.length > pageSize ? last.createdAt + '.' + last.id : null });
+  return json({ posts, nextCursor: results.length > pageSize ? (popular?last.likes+'.':'')+last.createdAt+'.'+last.id : null });
+}
+
+async function engagement(db, id, user) {
+  const { likes, liked, commentCount } = await db.prepare(
+    'SELECT (SELECT count(*) FROM community_likes WHERE post_id=?) AS likes, ' +
+    'EXISTS(SELECT 1 FROM community_likes WHERE post_id=? AND user_id=?) AS liked, ' +
+    '(SELECT count(*) FROM community_comments WHERE post_id=?) AS commentCount'
+  ).bind(id,id,user?.id||'',id).first();
+  const { results } = await db.prepare(
+    'SELECT id,display_name AS displayName,body AS text,dream_reply AS dreamReply,created_at AS createdAt ' +
+    'FROM community_comments WHERE post_id=? ORDER BY created_at DESC,id DESC LIMIT 50'
+  ).bind(id).all();
+  return { likes, liked:Boolean(liked), commentCount, comments:results, canInteract:Boolean(user) };
+}
+
+async function changeEngagement(request, db, id, type, user, json) {
+  if (!await db.prepare('SELECT id FROM community_posts WHERE id=?').bind(id).first()) return json({error:'Post not found'},404);
+  if(type==='like'){
+    if(request.method==='PUT')await db.prepare('INSERT OR IGNORE INTO community_likes (post_id,user_id) SELECT id,? FROM community_posts WHERE id=?').bind(user.id,id).run();
+    else await db.prepare('DELETE FROM community_likes WHERE post_id=? AND user_id=?').bind(id,user.id).run();
+  }else{
+    const { text, dreamReply=false } = (await readJson(request,4096)) ?? {};
+    if(typeof text!=='string'||!text.trim()||text.length>280||typeof dreamReply!=='boolean')return json({error:'Invalid comment'},400);
+    const { meta }=await db.prepare(
+      'INSERT INTO community_comments (id,post_id,user_id,display_name,body,dream_reply,created_at) ' +
+      'SELECT ?,id,?,?,?,?,? FROM community_posts WHERE id=?'
+    ).bind(crypto.randomUUID(),user.id,user.login||'',text.trim(),Number(dreamReply),Date.now(),id).run();
+    if(!meta.changes)return json({error:'Post not found'},404);
+  }
+  return json({ engagement:await engagement(db,id,user) },type==='comments'?201:200);
 }
 
 export async function handleCommunity(request, url, env, { json, session }) {
@@ -71,19 +128,30 @@ export async function handleCommunity(request, url, env, { json, session }) {
   const db = env.DB;
 
   if (pathname === collection && method === 'GET') return listPosts(db, url, json);
+  if(pathname===collection+'/trends'&&method==='GET'){
+    const {results}=await db.prepare('SELECT id,body AS text FROM community_posts WHERE created_at>=? ORDER BY created_at DESC,id DESC LIMIT 60')
+      .bind(Date.now()-7*86400000).all();
+    return json({dreams:results});
+  }
   if (idPattern.test(id) && method === 'GET') {
-    const post = await db.prepare('SELECT ' + feedColumns + ', body AS text FROM community_posts WHERE id = ?').bind(id).first();
-    return post ? json({ post }) : json({ error: 'Post not found' }, 404);
+    const post = await db.prepare('SELECT ' + feedColumns + ', body AS text, show_text AS showText FROM community_posts WHERE id = ?').bind(id).first();
+    if(!post)return json({error:'Post not found'},404);
+    post.showText=Boolean(post.showText);
+    return json({post,engagement:await engagement(db,id,await session(request,env))});
   }
 
   const mine = pathname === collection + '/mine' && method === 'GET';
   const publish = pathname === collection && method === 'POST';
   const withdraw = idPattern.test(id) && method === 'DELETE';
-  if (!mine && !publish && !withdraw) return json({ error: 'Not found' }, 404);
+  const [target, action, extra] = id.split('/');
+  const interact = extra===undefined && idPattern.test(target) &&
+    ((action==='like'&&(method==='PUT'||method==='DELETE'))||(action==='comments'&&method==='POST'));
+  if (!mine && !publish && !withdraw && !interact) return json({ error: 'Not found' }, 404);
   const user = await session(request, env);
   if (!user) return json({ error: 'Sign in required' }, 401);
   if (mine) return listPosts(db, url, json, user);
   if (request.headers.get('origin') !== url.origin) return json({ error: 'Invalid origin' }, 403);
+  if(interact)return changeEngagement(request,db,target,action,user,json);
 
   if (withdraw) {
     const { meta } = await db.prepare('DELETE FROM community_posts WHERE id = ? AND owner_id = ?').bind(id, user.id).run();
@@ -93,12 +161,12 @@ export async function handleCommunity(request, url, env, { json, session }) {
   const draft = await readPost(request);
   if (!draft) return json({ error: 'Invalid post' }, 400);
   const postId = crypto.randomUUID(), createdAt = Date.now();
-  const { sourceId, title, text, displayName, mood, thumbnail } = draft;
-  const excerpt = Array.from(text.replace(/\s+/gu, ' ')).slice(0, 160).join('');
+  const { sourceId, title, text, displayName, mood, thumbnail, showText } = draft;
+  const excerpt = showText ? Array.from(text.replace(/\s+/gu, ' ')).slice(0, 160).join('') : '';
   const { meta } = await db.prepare(
-    'INSERT INTO community_posts (id, owner_id, source_id, title, body, excerpt, display_name, mood, thumbnail, created_at) ' +
-    'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(owner_id, source_id) DO NOTHING'
-  ).bind(postId, user.id, sourceId, title, text, excerpt, displayName, mood, thumbnail, createdAt).run();
+    'INSERT INTO community_posts (id, owner_id, source_id, title, body, excerpt, display_name, mood, thumbnail, created_at, show_text) ' +
+    'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(owner_id, source_id) DO NOTHING'
+  ).bind(postId, user.id, sourceId, title, text, excerpt, displayName, mood, thumbnail, createdAt, Number(showText)).run();
   if (!meta.changes) return json({ error: 'Dream already published' }, 409);
-  return json({ post: { id: postId, sourceId, title, text, excerpt, displayName, mood, thumbnail, createdAt } }, 201);
+  return json({ post: { id: postId, sourceId, title, text, excerpt, displayName, mood, thumbnail, createdAt, showText } }, 201);
 }

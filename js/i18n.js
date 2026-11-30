@@ -59,10 +59,11 @@ function applyLang(){
   document.querySelectorAll('[data-i18n-ph]').forEach(e=>{e.placeholder=tx(e.dataset.i18nPh);});
   document.querySelectorAll('[data-i18n-title]').forEach(e=>{e.title=tx(e.dataset.i18nTitle);});
   document.querySelectorAll('[data-i18n-aria]').forEach(e=>{e.setAttribute('aria-label',tx(e.dataset.i18nAria));});
-  const sl=document.getElementById('sndLab');if(sl)sl.textContent=(window.Snd&&Snd.on)?tx('soundOn'):tx('sound');
+  if(typeof Snd!=='undefined')Snd.syncControl?.();
   if(typeof buildChrome==='function')buildChrome();
   if(typeof renderArchive==='function')renderArchive();
   if(typeof applyEmotion==='function'&&typeof emoKey!=='undefined')applyEmotion(emoKey);
   if(typeof renderCaption==='function'&&cur)renderCaption(cur.src);
+  if(typeof refreshAppLanguage==='function')refreshAppLanguage();
 }
 function setLang(l){LANG=l;try{localStorage.setItem('dream-recorder-lang',l);}catch(e){}applyLang();}

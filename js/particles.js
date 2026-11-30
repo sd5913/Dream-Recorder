@@ -31,7 +31,8 @@ function tint(p){
 function applyEmotion(k){
   emoKey=k;E=EMO[k];
   const u=E.ui,css=`hsl(${u[0]} ${u[1]}% ${u[2]}%)`;document.documentElement.style.setProperty('--emo',css);
-  parts.forEach(tint);Snd.mood();
+  parts.forEach(tint);
+  if(typeof Snd!=='undefined'&&document.body.dataset.page==='create'&&$('#entry').hidden)Snd.setScene(k);
   document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.k===userEmo)));
   const e=$('#cap .emo');if(e)e.textContent=emoName(emoKey);
 }

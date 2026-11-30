@@ -160,3 +160,35 @@ Status: local handoff; not committed, pushed, merged or deployed. Based on main 
 - Added a separate bilingual sign-in screen with the existing star field and dream words between the entry options and GitHub authorization. Guest entry stays direct.
 >>>>>>> main
 
+
+## 30 Nov 2026 · Responsive interaction preview
+
+- Added a separate preview page with three persistent destinations, private dream detail, archive list and sky views, and a full-page community gallery.
+- Reused the typography engine for live creation, public previews, card covers and touch interaction. Public artwork is regenerated from words entered in the publication form.
+- Connected local publishing, withdrawal, likes, comments and dream replies. Preview data stays in its own browser storage.
+- Moved dream replies into the public detail's comment form. Verified that the original application files match upstream and that preview artwork and sky presentation stay in the separate preview entry.
+- Condensed mobile composition into one input area with dictation and save. Added a guest settings menu with the original GitHub sign-in entry and a browser-local archive view preference.
+- Put the canvas above the composer across screen orientations and made all preview examples available in the composer. Added a keyboard-only classroom mode with simulated archive entries and posts in separate session storage.
+- Checked the full guest flow in Chrome at 390 × 844 and 1440 × 900. Voice input depends on browser support and microphone permissions.
+
+## 30 Nov 2026 · Main application integration
+
+- Integrated the three main destinations, single-column studio, private dream detail and bilingual settings into index.html.
+- Kept the original dream recognition, word physics, PNG export, archive storage and 3D sky. Open from the sky now goes through a dream detail.
+- Added D1-backed likes and comments, a separate public cover generated from the approved words, and an in-memory classroom mode.
+- Reduced audio levels and repeat work, bounded polyphony, and stopped and disconnected both oscillators in each old chord voice.
+
+## 30 Nov 2026 · Approved layout, community discovery and touch-only sound
+
+- Matched the approved studio layout with a bordered canvas, separate caption and compact composer underneath. The original renderer now draws within that canvas area.
+- Matched archive and community cards and the two-column detail structure, with single-column layouts on phones. Added search, mood filtering, sorting and a seven-day element ranking.
+- Made the sound switch explicit in settings. Removed the continuous bed and generation sounds. Touching words in the studio or either detail plays a short mood-scale note.
+- Moved the ranking and filters into the search field’s expandable panel, and switched the community feed to one post per row.
+- Anchored the studio composer to the bottom and let the existing canvas fill the space above it.
+- Made ranked elements clickable using the same matched post IDs that produce the counts. Refined the feed’s bylines and image-first reading order, and aligned archive details and actions with the shared cards and controls.
+- Kept touch-only sound and gave each mood a plucked-string voice with a short harmonic envelope.
+- Added an archive detail editor with private title, text and mood, a live picture preview, and the recognised words and elements next to the artwork.
+- Added quiet mood-chord phrases with an independent ambience level and automatic pause outside artwork views.
+- Made the community cards more compact in two columns, enlarged the responsive canvas surfaces, and updated the sky drawer with the shared controls and a seeded star-field background.
+- Replaced separated ambience phrases with overlapping notes scheduled by the audio clock. Touch notes and the independent ambience level remain available.
+- Removed the enclosing sky frame. The background reaches the viewport edges and keyboard focus is indicated in the details strip.

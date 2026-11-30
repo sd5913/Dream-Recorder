@@ -17,7 +17,7 @@ const sizeOf=n=>n.startsWith('sym:')||n.startsWith('card:')?.6:SIZE_BIG.has(n)?1
 function compose(names,seed,RS){
   const items=names.map((n,i)=>{const st=buildScene(n,1,RS,seed),b=bbox(st);return{n,i,hw:(b.x1-b.x0)/2,hh:(b.y1-b.y0)/2,cat:SC[n].cat,k:sizeOf(n)};});
   /* room available on screen, in scene units (U pixels = 1 unit) */
-  const topBar=$('#top').getBoundingClientRect().bottom;
+  const topBar=typeof drawingTop==='function'?drawingTop():$('#top').getBoundingClientRect().bottom;
   const LH=Math.max(1.2,(2*(cy-topBar)-48)/U),LW=Math.min(Math.max(1.2,(W-30)/U),Math.max(LH*1.35,1.7));
   const T=-LH/2,B=LH/2,rnd=rng(seed^0x2f6e2b1),place=[];
   const put=(it,s,X,Y,z,rot)=>place.push({it,s:Math.min(2.6,s),X,Y,z,rot:rot||0});

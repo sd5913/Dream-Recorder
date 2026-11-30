@@ -2,26 +2,46 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Dream Recorder</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500&family=Newsreader:ital,wght@1,400&display=swap">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/app-layout.css">
 </head>
 <body class="entry-open">
-<canvas id="bg" aria-hidden="true"></canvas>
-<canvas id="cv" aria-hidden="true" data-i18n-aria="aCanvas" aria-label="由梦境文字组成的图像"></canvas>
-<dialog id="communityFeed" class="community-feed" aria-labelledby="communityFeedTitle">
+<section id="communityFeed" class="community-feed app-page" aria-labelledby="communityFeedTitle" hidden>
   <header>
-    <h2 id="communityFeedTitle" data-i18n="communityEntry">社区</h2>
+    <h2 id="communityFeedTitle" data-i18n="communityHeading">梦境社区</h2>
     <button type="button" class="tbtn" id="communityFeedClose" data-i18n="close">关闭</button>
   </header>
+  <p class="page-description" data-i18n="communityIntro">点开一幅梦，拨动别人的文字。</p>
+  <form id="communitySearch" role="search">
+    <div class="community-search-row">
+      <input id="communityQuery" type="search" maxlength="100" aria-controls="communitySearchPanel" data-i18n-aria="communitySearchLabel" data-i18n-ph="communitySearchLabel" aria-label="搜索公开梦境" placeholder="搜索公开梦境">
+      <button type="submit" class="tbtn" data-i18n="searchButton">搜索</button>
+    </div>
+    <section id="communitySearchPanel" aria-labelledby="communityTrendsTitle" hidden>
+      <h3 id="communityTrendsTitle" data-i18n="trendsTitle">近 7 天梦境元素</h3>
+      <p data-i18n="trendsScope">统计最近 60 篇公开梦境，同一元素每篇只计一次。</p>
+      <p id="communityTrendStatus" role="status"></p>
+      <ol id="communityTrendList"></ol>
+      <div class="community-search-filters">
+        <select id="communityMood" data-i18n-aria="aEmo"></select>
+        <select id="communityOrder" data-i18n-aria="communityOrder"></select>
+      </div>
+    </section>
+  </form>
+  <div id="communityElementFilter" hidden>
+    <span id="communityElementLabel" tabindex="-1"></span>
+    <button type="button" class="tbtn" id="communityElementClear" data-i18n="clearElementFilter">清除筛选</button>
+  </div>
   <p id="communityFeedStatus" role="status"></p>
   <a id="communityFeedHosted" href="https://dream-recorder.final-work.workers.dev/#community" data-i18n="communityHosted" hidden>打开线上社区</a>
   <ul id="communityFeedList" aria-labelledby="communityFeedTitle"></ul>
   <button type="button" class="tbtn" id="communityFeedMore" hidden></button>
-</dialog>
+</section>
 <main id="entry" aria-labelledby="entryTitle">
   <button type="button" class="tbtn" id="entryLang" data-i18n="tLang" title="English / 中文">EN</button>
   <div class="entry-content" id="entryChoices">
@@ -44,59 +64,136 @@
     </div>
   </section>
 </main>
-<dialog id="communityDream" class="community-dream" aria-labelledby="communityDreamTitle">
+<section id="communityDream" class="community-dream app-page" aria-labelledby="communityDreamTitle" hidden>
   <header>
     <button type="button" class="tbtn" id="communityDreamBack" data-i18n="communityBack">返回社区</button>
+    <button type="button" class="tbtn" id="privateDreamEdit" data-i18n="editDreamPage" hidden>编辑梦境</button>
     <button type="button" class="tbtn" id="communityDreamShare" data-i18n="communityShare" hidden>复制链接</button>
   </header>
   <input id="communityDreamLink" type="url" readonly data-i18n-aria="communityShareLink" hidden>
   <p id="communityDreamShareStatus" role="status"></p>
   <p id="communityDreamStatus" role="status"></p>
   <article id="communityDreamContent" hidden>
-    <h2 id="communityDreamTitle"></h2>
-    <p id="communityDreamMeta"></p>
-    <canvas id="communityDreamCanvas" tabindex="0" role="img" aria-describedby="communityDreamHint" data-i18n-aria="aCanvas"></canvas>
-    <p id="communityDreamHint" data-i18n="communityPictureHint">拖动画面或按空格拨动梦境文字。</p>
-    <p id="communityDreamText"></p>
+    <div class="dream-detail-heading">
+      <p class="dream-detail-meta"><span id="communityDreamMood"></span><span id="communityDreamMeta"></span></p>
+      <h2 id="communityDreamTitle"></h2>
+    </div>
+    <div class="dream-detail-layout">
+      <div class="dream-detail-visual">
+        <div class="dream-detail-art">
+          <canvas id="communityDreamCanvas" tabindex="0" role="img" aria-describedby="communityDreamHint" data-i18n-aria="aCanvas"></canvas>
+          <p id="communityDreamHint" data-i18n="communityPictureHint">拖动画面或按空格拨动梦境文字。</p>
+        </div>
+        <div id="communityReactionActions" class="detail-actions" hidden></div>
+      </div>
+      <div class="dream-detail-sidebar">
+        <section id="dreamKeywords" class="dream-detail-panel" hidden>
+          <h3 data-i18n="dreamElements">画面元素</h3>
+          <ul id="dreamElementList" class="dream-element-list"></ul>
+          <h4 data-i18n="dreamKeywords">识别关键词</h4>
+          <ul id="dreamKeywordList" class="dream-keyword-list"></ul>
+          <p id="dreamKeywordEmpty" data-i18n="dreamKeywordEmpty" hidden>没有匹配到具体关键词。</p>
+        </section>
+        <section id="communityDreamBody" class="dream-detail-panel">
+          <h3 id="communityDreamBodyTitle" data-i18n="aboutDream">关于这条梦</h3>
+          <p id="communityDreamText"></p>
+        </section>
+        <form id="dreamEditForm" class="dream-detail-panel dream-edit-form" hidden>
+          <div><label for="dreamEditTitle" data-i18n="dreamEditTitle">标题</label><input id="dreamEditTitle" maxlength="60" data-i18n-ph="dreamTitleOptional" placeholder="留空时使用梦境的第一句"></div>
+          <div><label for="dreamEditText" data-i18n="dreamEditDescription">梦境描述</label><textarea id="dreamEditText" required maxlength="10000" rows="4"></textarea></div>
+          <div><label for="dreamEditMood" data-i18n="emotion">情绪</label><select id="dreamEditMood"></select></div>
+          <div class="detail-actions">
+            <button type="submit" class="tbtn dream-edit-save" data-i18n="saveDreamChanges">保存修改</button>
+            <button type="button" class="tbtn" id="dreamEditCancel" data-i18n="cancelDreamEdit">取消</button>
+          </div>
+          <p id="dreamEditStatus" role="status"></p>
+        </form>
+        <div id="privateDreamActions" class="detail-actions" hidden>
+          <span id="privateDreamPublish"></span>
+          <button type="button" class="tbtn" id="privateDreamExport" data-i18n="tSave">保存为图片</button>
+        </div>
+        <section id="communityReactions" class="dream-detail-panel" hidden></section>
+      </div>
+    </div>
   </article>
-</dialog>
-<div id="ui" inert>
+</section>
   <div id="top">
-    <div class="brand">Dream Recorder</div>
+    <a class="brand app-brand" href="#create"><span class="brand-mark" aria-hidden="true">✦</span><span>Dream Recorder<small data-i18n="brandSubtitle">梦境记录</small></span></a>
+    <nav id="appNav" data-i18n-aria="mainNav" aria-label="主导航">
+      <a href="#create" data-route="create"><span class="nav-icon" aria-hidden="true">✧</span><span data-i18n="createNav">创作</span></a>
+      <a href="#archive" data-route="archive"><span class="nav-icon" aria-hidden="true">▤</span><span data-i18n="archTitle">我的梦境</span><small id="archN" aria-hidden="true"></small></a>
+      <a href="#community" data-route="community"><span class="nav-icon" aria-hidden="true">◎</span><span data-i18n="communityEntry">社区</span></a>
+    </nav>
     <div class="tools">
-      <a class="tbtn" id="btnLogin" href="/api/auth/github" data-i18n="accountLogin" hidden>GitHub 登录</a>
-      <button class="tbtn" id="btnSound" aria-pressed="false" data-i18n-title="tSound" title="梦境音景"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 010 7"/></svg><span id="sndLab">声音</span></button>
-      <button class="tbtn" id="btnArch" data-i18n-title="tArch" title="梦境档案"><svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/></svg><span data-i18n="archive">档案</span> <span class="n" id="archN">0</span></button>
       <button class="tbtn" id="btnSave" data-i18n-title="tSave" data-i18n-aria="tSave" title="保存为图片" aria-label="保存为图片"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg></button>
-      <button type="button" class="tbtn" id="btnCommunity" data-i18n="communityEntry">社区</button>
-      <button class="tbtn" id="btnLang" data-i18n="tLang" title="English / 中文">EN</button>
       <button type="button" class="tbtn" id="btnAccount" popovertarget="accountPanel" data-i18n-aria="accountDetails" data-i18n-title="accountDetails" aria-label="账号详情" title="账号详情" hidden>
         <span class="account-avatar" id="accountBadge" aria-hidden="true">G</span>
       </button>
+      <button type="button" class="tbtn" id="btnSettings" popovertarget="accountPanel" data-i18n="settings">设置</button>
+      <span id="classroomBadge" class="classroom-badge" data-i18n="classroomBadge" hidden>课堂演示 · 模拟数据</span>
       <section id="accountPanel" popover aria-labelledby="accountTitle">
-        <h2 id="accountTitle" data-i18n="accountDetails">账号详情</h2>
+        <h2 id="accountTitle" data-i18n="settings">个人设置</h2>
         <div class="account-identity">
           <span class="account-avatar" id="accountAvatar" aria-hidden="true">G</span>
-          <div><p id="accountName"></p><p id="accountId"></p></div>
+          <div><p id="accountGuest" data-i18n="guestState">游客</p><p id="accountName"></p><p id="accountId"></p></div>
         </div>
         <a class="tbtn" id="accountProfile" target="_blank" rel="noopener noreferrer" data-i18n="accountProfile" hidden>查看 GitHub 主页</a>
-        <button type="button" class="tbtn" id="btnLogout" data-i18n="accountLogout">退出</button>
+        <a class="tbtn" id="btnLogin" href="/api/auth/github" data-i18n="accountLogin" hidden>GitHub 登录</a>
+        <button type="button" class="tbtn" id="btnLogout" data-i18n="accountLogout" hidden>退出</button>
+        <div class="setting-row"><span data-i18n="languageSetting">界面语言</span><button class="tbtn" id="btnLang" data-i18n="tLang" title="English / 中文">EN</button></div>
+        <label class="setting-row" for="archiveDefault"><span data-i18n="archiveDefault">档案视图</span><select id="archiveDefault"><option value="sky" data-i18n="viewSky">星空</option><option value="list" data-i18n="viewList">列表</option></select></label>
+        <div class="sound-settings">
+          <div class="setting-row"><span id="soundTitle" data-i18n="tSound">梦境音景</span>
+            <button type="button" id="btnSound" role="switch" aria-checked="false" aria-labelledby="soundTitle"><span id="sndLab" aria-hidden="true">关闭</span><span class="sound-switch" aria-hidden="true"></span></button>
+          </div>
+          <p data-i18n="touchSoundHint">开启后，碰到画布上的文字才会发声。</p>
+          <label class="setting-row" for="soundVolume"><span data-i18n="soundVolume">音量</span><input id="soundVolume" type="range" min="0" max="100" value="40"></label>
+          <label class="setting-row" for="ambientVolume"><span data-i18n="ambientVolume">氛围音乐</span><input id="ambientVolume" type="range" min="0" max="100" value="30"></label>
+        </div>
       </section>
     </div>
   </div>
+<div id="ui" inert>
+  <h1 class="studio-title" data-i18n="studioHeading">把梦写成一幅画</h1>
+  <section class="studio-art" data-i18n-aria="aCanvas" aria-label="梦境画布">
+    <div id="studioSurface">
+      <canvas id="bg" aria-hidden="true"></canvas>
+      <canvas id="cv" aria-hidden="true" data-i18n-aria="aCanvas" aria-label="由梦境文字组成的图像"></canvas>
+    </div>
+    <div class="studio-art-footer">
+      <span data-i18n="touchArtHint">拖动画布，拨动文字</span>
+      <div class="studio-art-controls">
+        <span id="studioArtMode"></span>
+        <button type="button" id="btnStudioSound" role="switch" aria-checked="false" data-i18n-aria="tSound" aria-label="梦境音景">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM15 9a4.2 4.2 0 0 1 0 6M18 6a8.5 8.5 0 0 1 0 12"/></svg>
+          <span id="studioSoundLabel" aria-hidden="true">声音关</span>
+        </button>
+      </div>
+    </div>
+  </section>
   <div id="cap" aria-live="polite"></div>
   <section id="dock">
-    <div class="row" id="samples"><span class="lab" data-i18n="samples">示例</span></div>
-    <div class="row" id="emos" role="group" data-i18n-aria="aEmo" aria-label="梦里的情绪"><span class="lab" data-i18n="emotion">情绪</span></div>
+    <div class="studio-options">
+      <label for="moodChoice" data-i18n="emotion">情绪</label><select id="moodChoice"></select>
+      <select id="sampleChoice" data-i18n-aria="sampleChoice"></select>
+    </div>
     <form id="form" autocomplete="off">
-      <textarea id="inp" rows="1" data-i18n-ph="placeholder" placeholder="写下你的梦…" enterkeyhint="send"></textarea>
-      <button type="button" class="sq" id="mic" aria-pressed="false" data-i18n-title="tMic" title="语音输入" hidden><svg viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3"/></svg></button>
-      <button type="submit" id="go" data-i18n="go">生成</button>
+      <textarea id="inp" rows="1" data-i18n-ph="placeholder" data-i18n-aria="placeholder" placeholder="写下你的梦…" enterkeyhint="send"></textarea>
+      <div class="studio-toolbar">
+        <button type="button" class="sq" id="mic" aria-pressed="false" data-i18n-title="tMic" title="语音输入" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3"/></svg><span data-i18n="voiceShort">语音</span></button>
+        <button type="submit" id="go" data-i18n="saveDream">保存梦境</button>
+      </div>
     </form>
   </section>
 </div>
 <aside id="arch" hidden>
-  <header><h2 data-i18n="archTitle">梦境档案</h2>
+  <h2 class="archive-title" data-i18n="archTitle">我的梦境</h2>
+  <p class="page-description" data-i18n="archiveIntro">回看旧梦，或者选一幅想分享的梦境。</p>
+  <header>
+    <div id="archiveFilters" class="archive-filters" data-i18n-aria="archiveFilterLabel" role="group" hidden>
+      <button type="button" class="tbtn" data-filter="all" aria-pressed="true" data-i18n="archiveAll">全部</button>
+      <button type="button" class="tbtn" data-filter="mine" aria-pressed="false" data-i18n="archiveMine">我的记录</button>
+    </div>
     <button class="tbtn" id="btnImport" hidden>导入本机档案</button>
     <div class="views" role="group"><button class="tbtn" id="viewSky" aria-pressed="true" data-i18n="viewSky">星空</button><button class="tbtn" id="viewList" aria-pressed="false" data-i18n="viewList">列表</button></div>
     <button class="tbtn" id="archClose" data-i18n="close">关闭</button></header>
@@ -151,5 +248,8 @@
 <script src="js/main.js"></script>
 <script src="js/demo.js"></script>
 <script src="js/cloud.js"></script>
+<script src="js/community-reactions.js"></script>
+<script src="js/classroom.js"></script>
+<script src="js/app-layout.js"></script>
 </body>
 </html>

@@ -12,6 +12,7 @@ const path = '/api/community';
 function setup() {
   const database = new DatabaseSync(':memory:');
   database.exec(readFileSync(new URL('../migrations/0002_community_posts.sql', import.meta.url), 'utf8'));
+  database.exec(readFileSync(new URL('../migrations/0003_community_engagement.sql', import.meta.url), 'utf8'));
   const DB = { prepare(sql) {
     const statement = database.prepare(sql);
     return { bind(...args) {
@@ -47,7 +48,7 @@ test('only the explicit snapshot is public and only its owner can withdraw it', 
   const { post } = await created.json();
   assert.equal((await publish('101')).status, 409);
   const { posts } = await (await request(path)).json();
-  assert.deepEqual(Object.keys(posts[0]).sort(), ['createdAt', 'displayName', 'excerpt', 'id', 'mood', 'thumbnail', 'title']);
+  assert.deepEqual(Object.keys(posts[0]).sort(), ['commentCount', 'createdAt', 'displayName', 'excerpt', 'id', 'likes', 'mood', 'thumbnail', 'title']);
   const detail = await (await request(path + '/' + post.id)).json();
   assert.equal(detail.post.text, dream.text);
   assert.equal(detail.post.sourceId, undefined);
@@ -62,6 +63,35 @@ test('only the explicit snapshot is public and only its owner can withdraw it', 
   assert.deepEqual((await (await request(path)).json()).posts, []);
 });
 
+test('engagement requires a session and excludes private identifiers and hidden excerpts', async()=>{
+  const request=setup();
+  const {post}=await (await request(path,{method:'POST',account:'101',body:{...dream,showText:false}})).json();
+  const detail=path+'/'+post.id, like=detail+'/like', comments=detail+'/comments';
+  assert.equal((await request(like,{method:'PUT'})).status,401);
+  assert.equal((await request(like,{method:'PUT',account:'202',from:'https://other.example'})).status,403);
+  for(let i=0;i<2;i++)assert.equal((await request(like,{method:'PUT',account:'202'})).status,200);
+  const writer={method:'POST',account:'202'};
+  assert.equal((await request(comments,{...writer,body:{text:'   '}})).status,400);
+  assert.equal((await request(comments,{...writer,body:{text:'x'.repeat(281)}})).status,400);
+  assert.equal((await request(comments,{...writer,body:{text:'I dreamed it too.',dreamReply:true}})).status,201);
+  const guest=await (await request(detail)).json();
+  assert.equal(guest.post.showText,false);
+  assert.equal(guest.post.excerpt,'');
+  assert.deepEqual([guest.engagement.likes,guest.engagement.liked,guest.engagement.canInteract],[1,false,false]);
+  assert.equal(guest.engagement.comments[0].dreamReply,1);
+  assert.deepEqual(Object.keys(guest.engagement.comments[0]).sort(),['createdAt','displayName','dreamReply','id','text']);
+  const member=await (await request(detail,{account:'202'})).json();
+  assert.equal(member.engagement.liked,true);
+  const feed=await (await request(path)).json();
+  assert.deepEqual([feed.posts[0].likes,feed.posts[0].commentCount],[1,1]);
+  assert.equal((await request(like,{method:'DELETE',account:'101'})).status,200);
+  assert.equal((await (await request(detail)).json()).engagement.likes,1);
+  assert.equal((await request(like,{method:'DELETE',account:'202'})).status,200);
+  assert.equal((await (await request(detail)).json()).engagement.likes,0);
+  await request(detail,{method:'DELETE',account:'101'});
+  assert.equal((await request(comments,{...writer,body:{text:'Late reply'}})).status,404);
+});
+
 test('cursor pagination returns each post exactly once', async () => {
   const request = setup();
   for (let i = 0; i < 15; i++) {
@@ -73,4 +103,25 @@ test('cursor pagination returns each post exactly once', async () => {
   assert.equal(second.nextCursor, null);
   assert.equal(new Set([...first.posts, ...second.posts].map(post => post.id)).size, 15);
   assert.equal((await request(path + '?cursor=bad')).status, 400);
+});
+
+test('search uses public titles and visible text and trends draw on recent public artwork', async()=>{
+  const request=setup();
+  const publish=async draft=>(await (await request(path,{method:'POST',account:'101',body:{...dream,...draft}})).json()).post;
+  const moon=await publish({sourceId:'moon',title:'海上月亮',text:'梦见大海和一艘船。'});
+  const hidden=await publish({sourceId:'stairs',title:'Midnight',text:'The stairs opened into a cloud.',showText:false,mood:'strange'});
+  await publish({sourceId:'wood',title:'Forest',text:'I walked through a forest.',mood:'calm'});
+  async function feed(params){return (await (await request(path+'?'+new URLSearchParams(params))).json()).posts;}
+  assert.deepEqual((await feed({q:'大海'})).map(post=>post.id),[moon.id]);
+  assert.deepEqual((await feed({q:'MIDNIGHT',mood:'strange'})).map(post=>post.id),[hidden.id]);
+  assert.deepEqual(await feed({q:'stairs'}),[]);
+  assert.deepEqual(await feed({q:'Midnight',mood:'calm'}),[]);
+  assert.deepEqual((await feed({ids:[moon.id,hidden.id].join(','),mood:'strange'})).map(post=>post.id),[hidden.id]);
+  assert.equal((await request(path+'?ids=invalid')).status,400);
+  await request(path+'/'+moon.id+'/like',{method:'PUT',account:'202'});
+  assert.equal((await feed({order:'liked'}))[0].id,moon.id);
+  const {dreams}=await (await request(path+'/trends')).json();
+  assert.ok(dreams.some(({id,text})=>id===moon.id&&text===moon.text));
+  assert.ok(dreams.some(({id,text})=>id===hidden.id&&text===hidden.text));
+  assert.ok(dreams.every(row=>Object.keys(row).sort().join()==='id,text'));
 });

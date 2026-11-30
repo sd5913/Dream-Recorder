@@ -1,6 +1,18 @@
 'use strict';
-let rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(!cur)return;resize();
-  const list=buildList(cur);parts=spawn(list,true);},180);});
+function fitStudioDrawing(){
+  if(!cur)return;
+  resize();
+  parts=spawn(buildList(cur),true);
+}
+let rt=0;
+addEventListener('resize',()=>{
+  clearTimeout(rt);
+  rt=setTimeout(fitStudioDrawing,180);
+});
+const studioSurface=$('#studioSurface');
+new ResizeObserver(()=>{
+  if($('#entry').hidden&&(W!==studioSurface.clientWidth||H!==studioSurface.clientHeight))fitStudioDrawing();
+}).observe(studioSurface);
 
 applyLang();resize();applyEmotion('calm');
 window.__dream={commit:(t,e)=>commit(t,'test',e,true),ptr,get n(){return parts.length;},get cur(){return cur;},misses:missList};

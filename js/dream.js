@@ -3,6 +3,7 @@
 const $cap=$('#cap');
 /* the caption under the picture: scene names, mood, and the evidence for what was recognised (rebuilt when the language changes) */
 function renderCaption(src){
+  $('#studioArtMode').textContent=tx(src==='boot'?'studioBoot':'studioLive')||'';
   const names=cur.names;
   const heard=[...new Set(names.hits.filter(h=>names.includes(h.name)).flatMap(h=>h.words)).values()].concat(names.basis.filter(b=>b.kind!=='card').map(b=>b.kind==='tarot'?tx('tarotWord',b.word,cardName(b.fam),whyName(b.why)):b.kind==='combo'?tx('combo',b.word,whyName(b.why)):b.kind==='concept'?tx('concept',b.word,whyName(b.why)):tx('unclass',b.word))).slice(0,6);
   const why=src==='boot'?`<span class="hint">${tx('hint')}</span>`
@@ -41,5 +42,4 @@ async function commit(text,src,forceEmo,instant){
   if(src==='boot')setTimeout(()=>{const h=$cap.querySelector('.hint');if(h)h.style.opacity=0;},7000);
   if(src==='user'&&names.fallback)logMiss(cur,'fallback');
   if(src==='user'){pendingSave={text,emo:k};saveTimer=setTimeout(flushSave,3200);}
-  if(src==='live')Snd.tick(text.length);else if(src!=='boot')Snd.bloom();
 }

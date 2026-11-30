@@ -29,3 +29,16 @@ assert.equal(e.run('archiveEntries().filter(a=>a._preset).length'),0);
 e.run("save('a future dream','calm')");assert.equal(e.run('archiveEntries().length'),9);assert.equal(e.run('archive.length'),3);assert.equal(e.run('legacyArchive.length'),6);
 assert.ok(e.run("archive.some(a=>a.id==='real:1')&&archive.some(a=>a.id==='real:2')"));
 console.log('unified archive OK: six examples on normal route; old real and legacy records retained; no duplicate examples; no startup writes; future saves share the same archive');
+
+e=env(JSON.stringify([{id:'saved',text:'The moon',ts:15,emo:'calm',thumb:'old'}]),(_,s)=>stored=s,
+ JSON.stringify([{id:'legacy',text:'An old dream',ts:8,emo:'calm'}]));
+installExamples(e);
+assert.equal(e.run("updateArchiveEntry(archiveEntries()[0],{title:'Forest',text:'A forest',emo:'sad',thumb:''})"),true);
+assert.deepEqual(JSON.parse(stored),[{id:'saved',text:'A forest',ts:15,emo:'sad',thumb:'',title:'Forest'}]);
+assert.equal(e.run("updateArchiveEntry(archiveEntries().find(a=>a.id==='legacy'),{title:'Legacy title'})"),true);
+assert.equal(JSON.parse(stored)[0].title,'Legacy title');
+assert.equal(e.run("updateArchiveEntry(archiveExamples[0],{text:'Altered example'})"),false);
+e=env(JSON.stringify([{id:'saved',text:'The moon',ts:15,emo:'calm'}]),()=>{throw Error('blocked');});
+assert.equal(e.run("updateArchiveEntry(archiveEntries()[0],{text:'Different text'})"),false);
+assert.equal(e.run('archive[0].text'),'The moon');
+console.log('archive edits OK: same record ID and date, legacy support, immutable examples and failed-write recovery');

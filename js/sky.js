@@ -6,9 +6,41 @@ let skyView='sky',skyRAF=0,skyNodes=[],skySelected=-1,skyYaw=0,skyPitch=.08,skyZ
 let skyFocus=[0,0,0],skyTarget=[0,0,0],skyDrag=null,skyMoved=false,skyTime=0;
 const skyCanvas=$('#skyc'),skyCtx=skyCanvas.getContext('2d');
 let skyW=0,skyH=0,skyDpr=1,skyHits=[];
+let skyBackdrop;
 let skyLast=0,skyVelocity={x:0,y:0};
 const skyStars=(()=>{const r=rng(20261118);return Array.from({length:240},()=>[(r()-.5)*55,(r()-.5)*36,(r()-.5)*40,r()]);})();
 const skySprites=new Map();
+function makeSkyBackdrop(width,height){
+  const scale=Math.min(1,1050/Math.max(width,height));
+  const image=document.createElement('canvas');
+  const w=image.width=Math.max(1,Math.round(width*scale));
+  const h=image.height=Math.max(1,Math.round(height*scale));
+  const c=image.getContext('2d'),r=rng(20261130);
+  const dark=c.createLinearGradient(0,0,w,h);
+  dark.addColorStop(0,'#080818');dark.addColorStop(.53,'#101329');dark.addColorStop(1,'#070716');
+  c.fillStyle=dark;c.fillRect(0,0,w,h);
+  const band=u=>.74-.48*u+.055*Math.sin(u*7);
+  function glow(x,y,radius,colour,opacity){
+    const g=c.createRadialGradient(x,y,0,x,y,radius);
+    g.addColorStop(0,`hsla(${colour} / ${opacity})`);
+    g.addColorStop(.42,`hsla(${colour} / ${opacity*.42})`);
+    g.addColorStop(1,`hsla(${colour} / 0)`);
+    c.fillStyle=g;c.fillRect(x-radius,y-radius,radius*2,radius*2);
+  }
+  // Seeded overlapping clouds and distant stars are rasterised only when the sky changes size.
+  for(let i=0;i<28;i++){
+    const u=(i-1)/25,x=u*w,y=(band(u)+(r()-.5)*.23)*h;
+    glow(x,y,(.13+r()*.16)*Math.min(w,h),[`222 63% 52%`,`270 56% 51%`,`199 52% 52%`][i%3],.11+r()*.15);
+  }
+  for(let i=0;i<760;i++){
+    const u=r(),y=i<360?band(u)+(r()+r()+r()-1.5)*.38:r();
+    const x=u*w,py=y*h,strength=r(),size=strength>.965?1.45:.45+strength*.45;
+    c.fillStyle=`hsla(${i%3===0?262:214} 56% 90% / ${.14+strength*.45})`;
+    c.fillRect(x,py,size,size);
+    if(strength>.975)glow(x,py,3+3*r(),'222 65% 80%',.26);
+  }
+  return image;
+}
 function skySprite(h,s=34){
   h=Math.round(((h%360)+360)%360/8)*8;const key=h+':'+s;if(skySprites.has(key))return skySprites.get(key);
   const sprite=document.createElement('canvas');sprite.width=sprite.height=64;const c=sprite.getContext('2d');
@@ -76,12 +108,19 @@ function rebuildSky(){
   });skySelected=-1;skyFocus=[0,0,0];skyTarget=[0,0,0];skyTargetZoom=skyZoom=1;skyYaw=0;skyPitch=.08;skyVelocity={x:0,y:0};skyLast=0;
 }
 function sizeSky(){
-  const r=skyCanvas.getBoundingClientRect();skyW=r.width;skyH=r.height;skyDpr=Math.min(devicePixelRatio||1,2);
+  const r=skyCanvas.getBoundingClientRect();
+  if(!r.width||!r.height)return;
+  const dpr=Math.min(devicePixelRatio||1,2);
+  if(skyBackdrop&&skyW===r.width&&skyH===r.height&&skyDpr===dpr)return;
+  if(!skyBackdrop||skyW!==r.width||skyH!==r.height)skyBackdrop=makeSkyBackdrop(r.width,r.height);
+  skyW=r.width;skyH=r.height;skyDpr=dpr;
   skyCanvas.width=Math.round(skyW*skyDpr);skyCanvas.height=Math.round(skyH*skyDpr);
   skyCtx.imageSmoothingEnabled=true;skyCtx.imageSmoothingQuality='high';
 }
 function setSkyView(v){
   skyView=v;const on=v==='sky';$('#sky').hidden=!on;$('#grid').hidden=on;$('#skyInfo').hidden=!on;
+  $('#arch').dataset.view=v;
+  if($('#archiveFilters'))$('#archiveFilters').hidden=on;
   $('#viewSky').setAttribute('aria-pressed',String(on));$('#viewList').setAttribute('aria-pressed',String(!on));
   stopSky();if(on&&!$('#arch').hidden){rebuildSky();sizeSky();skyCanvas.setAttribute('aria-label',tx('skyAria',archiveEntries().length));renderSkyInfo();skyFrame();}
 }
@@ -109,9 +148,9 @@ function skyFrame(now=performance.now()){
   if(!reduce)skyTime+=dt;const ease=1-Math.exp(-dt*4);
   skyZoom+=(skyTargetZoom-skyZoom)*ease;skyFocus=skyFocus.map((v,i)=>v+(skyTarget[i]-v)*ease);
   if(!skyDrag&&!reduce){skyYaw+=skyVelocity.x*dt;skyPitch=clamp(skyPitch+skyVelocity.y*dt,-1.25,1.25);const damping=Math.exp(-dt*4.6);skyVelocity.x*=damping;skyVelocity.y*=damping;}
-  const c=skyCtx;c.setTransform(skyDpr,0,0,skyDpr,0,0);c.clearRect(0,0,skyW,skyH);
-  const g=c.createRadialGradient(skyW*.5,skyH*.5,0,skyW*.5,skyH*.5,skyW*.65);
-  g.addColorStop(0,'#090914');g.addColorStop(1,'#040408');c.fillStyle=g;c.fillRect(0,0,skyW,skyH);
+  const c=skyCtx;c.setTransform(skyDpr,0,0,skyDpr,0,0);
+  c.globalAlpha=1;
+  if(skyBackdrop)c.drawImage(skyBackdrop,0,0,skyW,skyH);
   for(const [x,y,z,phase] of skyStars){const p=skyProject(x,y,z);if(!p)continue;c.globalAlpha=(.09+phase*.23)*Math.min(1,p.p);c.fillStyle='#b3b4d2';c.fillRect(p.x,p.y,phase>.85?1:.6,phase>.85?1:.6);}
   c.globalAlpha=1;skyHits=[];
   const nodes=skyNodes.map((n,i)=>({n,i,p:skyProject(...n.centre)})).filter(n=>n.p).sort((a,b)=>b.p.d-a.p.d);
@@ -146,18 +185,18 @@ function renderSkyInfo(){
   const panel=$('#skyInfo');panel.textContent='';
   const n=skyNodes[skySelected];
   if(!n){const h=document.createElement('p');h.className='sky-hint';h.textContent=tx('skyHint');panel.append(h);return;}
-  const meta=document.createElement('div');meta.className='meta';meta.textContent=(n.a._preset?tx('samples'):new Date(n.a.ts).toLocaleString(LANG==='en'?'en-GB':'zh-CN'))+' · '+emoName(n.a.emo||'calm');
+  const meta=document.createElement('div');meta.className='meta';meta.textContent=(n.a._preset?tx('skyExample'):new Date(n.a.ts).toLocaleString(LANG==='en'?'en-GB':'zh-CN'))+' · '+emoName(n.a.emo||'calm');
   const text=document.createElement('p');text.className='sky-dream';text.textContent=n.a.text;
   const row=document.createElement('div');row.className='sky-actions';
   const button=(label,fn)=>{const b=document.createElement('button');b.className='tbtn';b.textContent=tx(label);b.onclick=fn;row.append(b);};
-  button('open',()=>enterSkyDream());button('skyBack',()=>{skySelected=-1;skyTarget=[0,0,0];skyTargetZoom=1;renderSkyInfo();});
+  button('skyOpenDream',()=>enterSkyDream());button('skyDeselect',()=>{skySelected=-1;skyTarget=[0,0,0];skyTargetZoom=1;renderSkyInfo();});
   if(!n.a._preset)button('delShort',()=>{if(!removeArchiveEntry(n.a))return;renderArchive();rebuildSky();renderSkyInfo();});panel.append(meta,text,row);
 }
 function selectSky(i){
   if(i===skySelected){enterSkyDream();return;}
   skySelected=i;skyTarget=skyNodes[i].centre.slice();skyTargetZoom=2.6;renderSkyInfo();
 }
-function enterSkyDream(){const n=skyNodes[skySelected];if(!n)return;closeArchive();$('#inp').value=n.a.text;autosize();commit(n.a.text,'archive',n.a.emo);}
+function enterSkyDream(){const n=skyNodes[skySelected];if(n)openPrivateDream(n.a);}
 skyCanvas.addEventListener('pointerdown',e=>{skyDrag={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY};skyMoved=false;skyCanvas.setPointerCapture(e.pointerId);});
 skyCanvas.addEventListener('pointermove',e=>{if(!skyDrag)return;const dx=e.clientX-skyDrag.x,dy=e.clientY-skyDrag.y;
   if(Math.hypot(e.clientX-skyDrag.startX,e.clientY-skyDrag.startY)>5)skyMoved=true;
@@ -170,3 +209,6 @@ skyCanvas.addEventListener('pointercancel',()=>skyDrag=null);
 skyCanvas.addEventListener('wheel',e=>{e.preventDefault();skyTargetZoom=clamp(skyTargetZoom*Math.exp(-e.deltaY*.001),.5,3.7);},{passive:false});
 skyCanvas.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();if(!skyNodes.length)return;const i=(skySelected+(e.key==='ArrowRight'?1:-1)+skyNodes.length)%skyNodes.length;skySelected=-1;selectSky(i);}if(e.key==='Enter')enterSkyDream();});
 addEventListener('resize',()=>{if(!$('#arch').hidden&&skyView==='sky')sizeSky();});
+if(typeof ResizeObserver==='function')new ResizeObserver(()=>{
+  if(!$('#arch').hidden&&skyView==='sky')sizeSky();
+}).observe(skyCanvas);

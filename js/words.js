@@ -69,7 +69,7 @@ function unmatchedTokens(pool){
 function dustWords(tokens,seed,list){
   if(!tokens.length)return [];
   const rnd=rng(seed^0x51ed270b),n=Math.min(30,Math.max(8,tokens.length*3)),out=[];
-  const topBar=$('#top').getBoundingClientRect().bottom;
+  const topBar=typeof drawingTop==='function'?drawingTop():$('#top').getBoundingClientRect().bottom;
   const lim=Math.min(.98,(W/2-14)/U),limy=Math.max(.5,(cy-topBar-fontPx*1.5)/U),minD=fontPx*1.6/U;
   for(let tries=0;out.length<n&&tries<n*40;tries++){
     const ux=(rnd()*2-1)*lim,uy=(rnd()*2-1)*limy;
