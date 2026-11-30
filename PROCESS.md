@@ -189,3 +189,6 @@ Status: local handoff; not committed, pushed, merged or deployed. Based on main 
 - Kept touch-only sound and gave each mood a plucked-string voice with a short harmonic envelope.
 - Added an archive detail editor with private title, text and mood, a live picture preview, and the recognised words and elements next to the artwork.
 - Added quiet mood-chord phrases with an independent ambience level and automatic pause outside artwork views.
+- Made the community cards more compact in two columns, enlarged the responsive canvas surfaces, and updated the sky drawer with the shared controls and a seeded star-field background.
+- Replaced separated ambience phrases with overlapping notes scheduled by the audio clock. Touch notes and the independent ambience level remain available.
+- Removed the enclosing sky frame. The background reaches the viewport edges and keyboard focus is indicated in the details strip.

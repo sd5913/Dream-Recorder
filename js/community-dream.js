@@ -27,6 +27,7 @@ const communityDreamTitle = $('#communityDreamTitle');
 const communityDreamPrefix = '#community/';
 let communityDreamRequest, communityDreamFrame = 0;
 let communityDreamParts = [], communityDreamWidth = 0, communityDreamHeight = 0, communityDreamScale = 1;
+let communityDreamCentreX=0,communityDreamCentreY=0;
 let communityDreamLast = 0;
 let communityDreamMood = 'calm';
 let activeDreamRoute = '';
@@ -47,13 +48,22 @@ function sizeCommunityDream() {
   const ratio = Math.min(devicePixelRatio || 1, 2);
   communityDreamWidth = width;
   communityDreamHeight = height;
-  communityDreamScale = Math.min(width, height) * .44;
+  let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
+  for(const part of communityDreamParts){
+    const halfWord=Math.min(part.t.length,24)*.015;
+    left=Math.min(left,part.ux-halfWord);right=Math.max(right,part.ux+halfWord);
+    top=Math.min(top,part.uy-.08);bottom=Math.max(bottom,part.uy+.08);
+  }
+  if(!communityDreamParts.length)left=right=top=bottom=0;
+  communityDreamScale=Math.min(width*.88/Math.max(1,right-left),height*.86/Math.max(1,bottom-top));
+  communityDreamCentreX=(width-(left+right)*communityDreamScale)/2;
+  communityDreamCentreY=(height-(top+bottom)*communityDreamScale)/2;
   communityDreamCanvas.width = Math.round(width * ratio);
   communityDreamCanvas.height = Math.round(height * ratio);
   communityDreamContext.setTransform(ratio, 0, 0, ratio, 0, 0);
   communityDreamContext.textAlign = 'center';
   communityDreamContext.textBaseline = 'middle';
-  communityDreamContext.font = `${clamp(communityDreamScale * .045, 6, 11)}px ${FONT}`;
+  communityDreamContext.font = `${clamp(communityDreamScale*.046,6,16)}px ${FONT}`;
 }
 new ResizeObserver(sizeCommunityDream).observe(communityDreamCanvas);
 
@@ -69,8 +79,8 @@ function drawCommunityDream(now) {
     particle.dx += particle.vx * dt;
     particle.dy += particle.vy * dt;
 
-    const x = communityDreamWidth / 2 + particle.ux * communityDreamScale + particle.dx;
-    const y = communityDreamHeight / 2 + particle.uy * communityDreamScale + particle.dy;
+    const x=communityDreamCentreX+particle.ux*communityDreamScale+particle.dx;
+    const y=communityDreamCentreY+particle.uy*communityDreamScale+particle.dy;
     const drift = reduced ? 0 : Math.sin(now * .0008 + particle.ph) * 1.2;
     context.save();
     context.translate(x + drift, y + drift * .5);
@@ -87,8 +97,8 @@ function stirCommunityDream(x, y) {
   const range = Math.max(26, communityDreamScale * .33);
   let hit=false;
   for (const particle of communityDreamParts) {
-    const dx = communityDreamWidth / 2 + particle.ux * communityDreamScale + particle.dx - x;
-    const dy = communityDreamHeight / 2 + particle.uy * communityDreamScale + particle.dy - y;
+    const dx=communityDreamCentreX+particle.ux*communityDreamScale+particle.dx-x;
+    const dy=communityDreamCentreY+particle.uy*communityDreamScale+particle.dy-y;
     const distance = Math.hypot(dx, dy);
     if(distance<=Math.max(14,communityDreamScale*.085))hit=true;
     if (distance >= range) continue;
@@ -110,8 +120,8 @@ communityDreamCanvas.addEventListener('keydown', event => {
   event.preventDefault();
   const point = communityDreamParts[Math.floor(communityDreamParts.length / 2)];
   if (point) stirCommunityDream(
-    communityDreamWidth / 2 + point.ux * communityDreamScale,
-    communityDreamHeight / 2 + point.uy * communityDreamScale
+    communityDreamCentreX+point.ux*communityDreamScale,
+    communityDreamCentreY+point.uy*communityDreamScale
   );
 });
 

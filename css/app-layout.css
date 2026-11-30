@@ -26,7 +26,7 @@ body:not([data-page="create"]) #ui { visibility:hidden; }
 .sound-switch::before { content:""; display:block; width:16px; height:16px; border-radius:50%; background:#efe4fc; }
 #btnSound[aria-checked="true"] .sound-switch { background:#805aaf; }
 #btnSound[aria-checked="true"] .sound-switch::before { transform:translateX(15px); }
-#ui { position:fixed; inset:var(--header-h) 0 var(--nav-h); display:grid; grid-template-rows:auto minmax(120px,1fr) auto auto; box-sizing:border-box; width:auto; height:auto; margin:0; padding:clamp(18px,4.5dvh,42px) max(16px,calc((100vw - 860px)/2)) 7px; overflow:auto; pointer-events:auto; }
+#ui { position:fixed; inset:var(--header-h) 0 var(--nav-h); display:grid; grid-template-rows:auto minmax(120px,1fr) auto auto; box-sizing:border-box; width:auto; height:auto; margin:0; padding:clamp(14px,3.4dvh,32px) max(12px,calc((100vw - 1360px)/2)) 7px; overflow:auto; pointer-events:auto; }
 .studio-title { margin:0 0 16px; font:400 clamp(28px,4vw,44px)/1.15 Georgia,"Songti SC",SimSun,serif; letter-spacing:-.035em; }
 .studio-art { display:flex; flex-direction:column; min-height:0; border:1px solid var(--app-line); border-radius:15px; overflow:hidden; background:#151222; }
 #studioSurface { position:relative; flex:1; min-height:0; background:radial-gradient(ellipse at 48% 45%,#211c32,#141121 70%); }
@@ -42,7 +42,7 @@ body:not([data-page="create"]) #ui { visibility:hidden; }
 #btnStudioSound[aria-checked="true"] { color:#eee0ff; border-color:#9b79bf; background:#302440; }
 #cap { margin:5px 0 0; min-height:0; padding:0; }
 #cap .hint { display:none; }
-#dock { position:sticky; bottom:0; z-index:1; margin:11px 0 0; padding:0; background:linear-gradient(transparent,#100d18 38%); }
+#dock { position:sticky; bottom:0; z-index:1; width:min(100%,860px); justify-self:center; margin:11px 0 0; padding:0; background:linear-gradient(transparent,#100d18 38%); }
 #form { display:grid; gap:0; padding:0; border:1px solid #514363; background:#171322f5; border-radius:15px; }
 #form:focus-within { border-color:#886ea9; }
 #inp { background:transparent; border:0; box-sizing:border-box; width:100%; padding:11px 12px 5px; min-height:63px; }
@@ -55,6 +55,25 @@ body:not([data-page="create"]) #ui { visibility:hidden; }
 #sampleChoice { margin-left:auto; min-width:0; }
 #arch, .app-page { inset:var(--header-h) 0 var(--nav-h); background:#100d18; }
 #arch { box-sizing:border-box; padding-inline:max(14px,calc((100vw - 1100px)/2)); }
+#arch[data-view="sky"] { --sky-gutter:max(10px,calc((100vw - 1500px)/2)); display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto minmax(0,1fr) auto auto; align-items:center; column-gap:8px; padding:9px var(--sky-gutter) 8px; }
+#arch[data-view="sky"] > .page-description { display:none; }
+#arch[data-view="sky"] > .archive-title { margin:0 0 7px; font-size:clamp(23px,3vw,36px); }
+#arch[data-view="sky"] > header { justify-content:flex-end; min-height:36px; margin:0 0 7px; }
+#arch[data-view="sky"] .views { margin:0; }
+#arch[data-view="sky"] :is(#sky,#skyInfo,#cloudStatus) { grid-column:1 / -1; }
+#arch #cloudStatus { margin:4px 0 0; }
+#arch #cloudStatus:empty { display:none; }
+#sky { align-self:stretch; margin:0 calc(-1 * var(--sky-gutter,0px)); overflow:hidden; background:#0b0c20; }
+#skyc:focus-visible { outline:none; }
+#arch:has(#skyc:focus-visible) #skyInfo { border-color:#a38ac9; }
+#skyInfo { min-height:0; margin-top:8px; padding:8px 12px; border:1px solid var(--app-line); border-radius:12px; background:var(--app-panel); text-align:left; }
+#skyInfo:has(.sky-actions) { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 12px; align-items:center; }
+#skyInfo .sky-hint,#skyInfo .sky-dream { margin:0; max-width:none; }
+#skyInfo .meta { color:#c5b3da; }
+#skyInfo .sky-actions { grid-column:2; grid-row:1 / span 2; flex-wrap:wrap; justify-content:flex-end; gap:6px; }
+#skyInfo .sky-actions .tbtn { min-height:33px; border:1px solid #483859; border-radius:8px; background:#20182d; color:#ead9fb; }
+#skyInfo .sky-actions .tbtn:first-child { color:#21132f; background:var(--app-accent); border-color:var(--app-accent); }
+#skyInfo .sky-actions .tbtn:hover { border-color:#a783c9; }
 #arch #grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:15px; }
 #arch .archive-title, #communityFeedTitle { margin:10px 0 0; font:400 clamp(32px,5vw,54px)/1.15 Georgia,"Songti SC",SimSun,serif; }
 #arch header { height:auto; min-height:42px; flex-wrap:wrap; }
@@ -71,7 +90,7 @@ main#entry { z-index:9; }
 body .app-page { position:fixed; z-index:5; width:auto; max-width:none; max-height:none; overflow:auto; box-sizing:border-box; border:0; border-radius:0; margin:0; padding:clamp(12px,3vw,28px) max(15px,calc((100vw - 1120px)/2)); background:radial-gradient(ellipse at 65% 0%,#211730 0%,transparent 63%),#100d18; color:var(--fg); }
 body:not(.public-route).entry-open #communityFeed, body:not(.public-route).entry-open #communityDream { visibility:hidden; }
 #communityFeed.app-page { padding-inline:max(15px,calc((100vw - 720px)/2)); }
-#communityFeedList { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; }
+#communityFeedList { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; }
 #communitySearch { position:relative; margin:12px 0; }
 .community-search-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; }
 #communitySearch :is(input,select,button) { min-width:0; min-height:39px; color:var(--fg); background:var(--app-panel); border:1px solid var(--app-line); padding:6px 9px; border-radius:8px; font:inherit; }
@@ -91,7 +110,7 @@ body:not(.public-route).entry-open #communityFeed, body:not(.public-route).entry
 #communityFeedList li { min-width:0; }
 #communityFeedList .community-feed-card { background:var(--app-panel); border-color:var(--app-line); border-radius:15px; padding:0; overflow:hidden; gap:0; }
 #communityFeedList .community-feed-card:hover,#communityFeedList .community-feed-card:focus-visible { border-color:#a17cbc; }
-#communityFeedList .community-feed-card strong { font:400 clamp(20px,2.2vw,25px)/1.25 Georgia,"Songti SC",serif; }
+#communityFeedList .community-feed-card strong { font:400 clamp(17px,2.1vw,23px)/1.25 Georgia,"Songti SC",serif; }
 #communityFeedList .community-feed-card :is(img,canvas,.community-feed-art) { display:block; width:100%; height:auto; aspect-ratio:1.8; object-fit:cover; border-radius:0; background:#121022; }
 #communityFeedList .community-feed-card .community-feed-art { display:grid; }
 .community-feed-byline { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:9px; padding:11px 14px; }
@@ -102,13 +121,13 @@ body:not(.public-route).entry-open #communityFeed, body:not(.public-route).entry
 .community-feed-footer { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 14px; border-top:1px solid var(--app-line); }
 .community-feed-mood { justify-self:start; border-radius:12px; background:#302440; padding:2px 7px; color:#ded1f8; font-size:11px; }
 .community-feed-counts { color:#c9bed8; font-size:12px; }
-#communityDreamCanvas { height:clamp(210px,47dvh,490px); }
-#communityDream :is(header,article) { margin-inline:auto; max-width:1000px; }
+#communityDream.app-page { padding-inline:max(12px,calc((100vw - 1440px)/2)); }
+#communityDream :is(header,article) { margin-inline:auto; max-width:1440px; }
 .dream-detail-heading { margin:22px 0 19px; }
 #communityDream .dream-detail-heading h2 { margin:8px 0 0; color:#f2eaf8; font:400 clamp(28px,4vw,48px)/1.18 Georgia,"Songti SC",SimSun,serif; letter-spacing:-.025em; overflow-wrap:anywhere; text-wrap:balance; }
 .dream-detail-meta { display:flex; align-items:center; flex-wrap:wrap; gap:9px; margin:0; color:#b7acc8; font-size:13px; }
 #communityDreamMood { border:1px solid #53405f; border-radius:20px; padding:2px 8px; background:#302440; color:#ead9fd; }
-.dream-detail-layout { display:grid; grid-template-columns:minmax(0,1.75fr) minmax(250px,1fr); gap:clamp(12px,2vw,22px); align-items:start; }
+.dream-detail-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(232px,clamp(245px,28vw,350px)); gap:clamp(12px,2vw,22px); align-items:start; }
 .dream-detail-art,.dream-detail-panel { border:1px solid var(--app-line); border-radius:16px; overflow:hidden; background:var(--app-panel); min-width:0; }
 .dream-detail-panel { padding:clamp(15px,2.2vw,22px); }
 .dream-detail-panel h3 { margin:0 0 10px; color:#eadff3; font-size:15px; }
@@ -131,7 +150,7 @@ body:not(.public-route).entry-open #communityFeed, body:not(.public-route).entry
 #dreamEditStatus { color:#e2b8d6; margin:0; }
 #dreamEditStatus:empty { display:none; }
 .dream-detail-art #communityDreamHint { margin:0; padding:9px 12px; border-top:1px solid var(--app-line); }
-#communityDream #communityDreamCanvas { border-radius:0; background:radial-gradient(ellipse at 48% 45%,#25203a,#131121 72%); }
+#communityDream #communityDreamCanvas { height:clamp(210px,calc(100dvh - var(--header-h) - var(--nav-h) - 175px),1100px); border-radius:0; background:radial-gradient(ellipse at 48% 45%,#25203a,#131121 72%); }
 .detail-actions { display:flex; gap:7px; flex-wrap:wrap; margin-block:12px; }
 .detail-actions .tbtn, #communityReactions .tbtn, #communityDream header .tbtn { color:#e0d0f0; border:1px solid #483859; background:var(--app-panel); }
 .detail-actions .tbtn:hover, #communityReactions .tbtn:hover, #communityDream header .tbtn:hover { border-color:#9b79bf; color:var(--fg); }
@@ -148,7 +167,7 @@ body:not(.public-route).entry-open #communityFeed, body:not(.public-route).entry
 #communityReactions li { border-top:1px solid var(--app-line); padding:7px 0; overflow-wrap:anywhere; }
 #communityReactions li p { white-space:pre-wrap; margin:3px 0 8px; }
 #communityReactions small { color:#bba7d6; }
-#communityPublish { width:min(calc(100% - 28px),950px); background:#171323; border-color:var(--app-line); }
+#communityPublish { width:min(calc(100% - 28px),1120px); max-height:calc(100dvh - 28px); background:#171323; border-color:var(--app-line); }
 #communityPublish #publicDreamForm { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(260px,1fr); grid-template-areas:"preview fields"; align-items:start; margin-top:14px; }
 .publish-fields,.publish-preview { min-width:0; display:grid; gap:11px; padding:14px; background:#100e19; border:1px solid var(--app-line); border-radius:12px; }
 .publish-fields { grid-area:fields; }
@@ -166,18 +185,33 @@ body:not(.public-route).entry-open #communityFeed, body:not(.public-route).entry
   #appNav .nav-icon { display:block; margin:0; line-height:.9; font-size:15px; }
   #arch #grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
   #arch .tbtn { padding-inline:5px; }
+  #skyInfo:has(.sky-actions) { grid-template-columns:1fr; gap:4px; }
+  #skyInfo .sky-actions { grid-column:1; grid-row:auto; justify-content:flex-start; }
   .dream-detail-layout { grid-template-columns:1fr; gap:12px; }
   #communityDream[data-view="edit"] .dream-detail-sidebar { display:contents; }
   #communityDream[data-view="edit"] .dream-detail-visual { grid-row:2; }
   #communityDream[data-view="edit"] #dreamKeywords { grid-row:3; }
   .dream-detail-heading { margin:15px 0 13px; }
-  #communityDream[data-view="private"] #communityDreamCanvas { height:clamp(205px,34dvh,345px); }
+  #communityDream #communityDreamCanvas { height:clamp(190px,calc(100dvh - var(--header-h) - var(--nav-h) - 185px),800px); }
   #communityPublish #publicDreamForm { grid-template-columns:1fr; grid-template-areas:"fields" "preview"; }
   #communityPublish .publish-review { display:flex; }
+}
+@media(max-width:540px) {
+  #communityFeedList { gap:8px; }
+  .community-feed-byline { grid-template-columns:auto minmax(0,1fr); gap:1px 6px; padding:7px; }
+  .community-feed-avatar { grid-row:1 / span 2; width:23px; height:23px; font-size:11px; }
+  .community-feed-author { font-size:12px; }
+  #communityFeedList .community-feed-meta { font-size:10px; }
+  #communityFeedList .community-feed-card :is(img,canvas,.community-feed-art) { aspect-ratio:1.3; }
+  .community-feed-caption { padding:8px; }
+  #communityFeedList .community-feed-excerpt { -webkit-line-clamp:1; font-size:11px; }
+  .community-feed-footer { padding:6px 7px; gap:3px; }
+  .community-feed-counts { white-space:nowrap; font-size:11px; }
 }
 @media(max-height:500px) and (orientation:landscape) {
   :root { --header-h:43px; }
   #ui { padding-top:8px; grid-template-rows:auto minmax(98px,1fr) auto auto; }
+  #communityDream #communityDreamCanvas { height:clamp(135px,calc(100dvh - var(--header-h) - var(--nav-h) - 119px),410px); }
   .studio-title { font-size:24px; margin-bottom:8px; }
   #dock { gap:4px; margin-top:7px; }
   #inp { min-height:45px; padding-block:7px 3px; }

@@ -12,6 +12,8 @@ Object.assign(STR.zh,{soundVolume:'总音量',ambientVolume:'氛围音乐',touch
 Object.assign(STR.en,{soundVolume:'Master volume',ambientVolume:'Ambience',touchSoundHint:'Soft mood music with plucked notes when you touch the words.'});
 Object.assign(STR.zh,{studioSoundOn:'声音开',studioSoundOff:'声音关'});
 Object.assign(STR.en,{studioSoundOn:'Sound on',studioSoundOff:'Sound off'});
+Object.assign(STR.zh,{skyExample:'示例梦境',skyOpenDream:'打开梦境',skyDeselect:'取消选中'});
+Object.assign(STR.en,{skyExample:'Example dream',skyOpenDream:'Open dream',skyDeselect:'Clear selection'});
 
 function studioExamples(){
   const entries=[
