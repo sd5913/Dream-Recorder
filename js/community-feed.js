@@ -20,6 +20,8 @@ const communityFeedList = $('#communityFeedList');
 const communityFeedStatus = $('#communityFeedStatus');
 const communityFeedMore = $('#communityFeedMore');
 const communityFeedHosted = $('#communityFeedHosted');
+const communitySearch=$('#communitySearch'), communityQuery=$('#communityQuery');
+const communitySearchPanel=$('#communitySearchPanel');
 let communityFeedRequest, communityFeedCursor = null, communityFeedScroll=0;
 let communityFilters={q:'',mood:'',order:'recent'},trendRequest;
 
@@ -35,8 +37,37 @@ function applyCommunityFilters(){
   clearCommunityFeed();
   loadCommunityFeed(null);
 }
-$('#communitySearch').onsubmit=event=>{event.preventDefault();applyCommunityFilters();};
-$('#communityQuery').onsearch=()=>{if(!$('#communityQuery').value&&communityFilters.q)applyCommunityFilters();};
+function openCommunitySearch(){
+  if(communityFeed.hidden||!communitySearchPanel.hidden)return;
+  communitySearchPanel.hidden=false;
+  loadCommunityTrends();
+}
+
+function closeCommunitySearch(){
+  communitySearchPanel.hidden=true;
+  trendRequest?.abort();
+}
+
+communityQuery.addEventListener('focus',openCommunitySearch);
+communityQuery.addEventListener('click',openCommunitySearch);
+communitySearch.onsubmit=event=>{
+  event.preventDefault();
+  closeCommunitySearch();
+  communityQuery.blur();
+  applyCommunityFilters();
+};
+communityQuery.onsearch=()=>{if(!communityQuery.value&&communityFilters.q)applyCommunityFilters();};
+communitySearch.addEventListener('keydown',event=>{
+  if(event.key!=='Escape'||communitySearchPanel.hidden)return;
+  event.preventDefault();
+  if(document.activeElement!==communityQuery)communityQuery.focus({preventScroll:true});
+  closeCommunitySearch();
+});
+for(const type of ['pointerdown','focusin']){
+  document.addEventListener(type,event=>{
+    if(!communitySearchPanel.hidden&&!communitySearch.contains(event.target))closeCommunitySearch();
+  });
+}
 $('#communityMood').onchange=$('#communityOrder').onchange=applyCommunityFilters;
 
 async function loadCommunityTrends(){
@@ -64,7 +95,6 @@ async function loadCommunityTrends(){
     if(!request.signal.aborted)status.textContent=tx('communityUnavailable');
   }
 }
-$('#communityTrends').ontoggle=()=>{if($('#communityTrends').open&&!communityFeed.hidden)loadCommunityTrends();};
 
 function communityFeedMessage(key) {
   if (key) communityFeedStatus.dataset.i18n = key;
@@ -164,7 +194,7 @@ function clearCommunityFeed(){
 function renderCommunityFeedRoute() {
   if (location.hash !== '#community') {
     communityFeedRequest?.abort();
-    trendRequest?.abort();
+    closeCommunitySearch();
     if(!communityFeed.hidden)communityFeedScroll=communityFeed.scrollTop;
     communityFeed.hidden = true;
     return;
@@ -172,7 +202,6 @@ function renderCommunityFeedRoute() {
   if (!communityFeed.hidden) return;
   communityFeed.hidden = false;
   renderCommunityControls();
-  if($('#communityTrends').open)loadCommunityTrends();
   if (communityFeedList.childElementCount){communityFeed.scrollTop=communityFeedScroll;return;}
   communityFeedCursor = null;
   clearCommunityFeed();

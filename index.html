@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Dream Recorder</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,17 +18,21 @@
   </header>
   <p class="page-description" data-i18n="communityIntro">点开一幅梦，拨动别人的文字。</p>
   <form id="communitySearch" role="search">
-    <input id="communityQuery" type="search" maxlength="100" data-i18n-aria="communitySearchLabel" data-i18n-ph="communitySearchLabel" aria-label="搜索公开梦境" placeholder="搜索公开梦境">
-    <button type="submit" class="tbtn" data-i18n="searchButton">搜索</button>
-    <select id="communityMood" data-i18n-aria="aEmo"></select>
-    <select id="communityOrder" data-i18n-aria="communityOrder"></select>
+    <div class="community-search-row">
+      <input id="communityQuery" type="search" maxlength="100" aria-controls="communitySearchPanel" data-i18n-aria="communitySearchLabel" data-i18n-ph="communitySearchLabel" aria-label="搜索公开梦境" placeholder="搜索公开梦境">
+      <button type="submit" class="tbtn" data-i18n="searchButton">搜索</button>
+    </div>
+    <section id="communitySearchPanel" aria-labelledby="communityTrendsTitle" hidden>
+      <h3 id="communityTrendsTitle" data-i18n="trendsTitle">近 7 天梦境元素</h3>
+      <p data-i18n="trendsScope">统计最近 60 篇公开梦境，同一元素每篇只计一次。</p>
+      <p id="communityTrendStatus" role="status"></p>
+      <ol id="communityTrendList"></ol>
+      <div class="community-search-filters">
+        <select id="communityMood" data-i18n-aria="aEmo"></select>
+        <select id="communityOrder" data-i18n-aria="communityOrder"></select>
+      </div>
+    </section>
   </form>
-  <details id="communityTrends">
-    <summary data-i18n="trendsTitle">近 7 天梦境元素</summary>
-    <p data-i18n="trendsScope">统计最近 60 篇公开梦境，同一元素每篇只计一次。</p>
-    <p id="communityTrendStatus" role="status"></p>
-    <ol id="communityTrendList"></ol>
-  </details>
   <p id="communityFeedStatus" role="status"></p>
   <a id="communityFeedHosted" href="https://dream-recorder.final-work.workers.dev/#community" data-i18n="communityHosted" hidden>打开线上社区</a>
   <ul id="communityFeedList" aria-labelledby="communityFeedTitle"></ul>
@@ -136,6 +140,10 @@
   </section>
   <div id="cap" aria-live="polite"></div>
   <section id="dock">
+    <div class="studio-options">
+      <label for="moodChoice" data-i18n="emotion">情绪</label><select id="moodChoice"></select>
+      <select id="sampleChoice" data-i18n-aria="sampleChoice"></select>
+    </div>
     <form id="form" autocomplete="off">
       <textarea id="inp" rows="1" data-i18n-ph="placeholder" data-i18n-aria="placeholder" placeholder="写下你的梦…" enterkeyhint="send"></textarea>
       <div class="studio-toolbar">
@@ -143,10 +151,6 @@
         <button type="submit" id="go" data-i18n="saveDream">保存梦境</button>
       </div>
     </form>
-    <div class="studio-options">
-      <label for="moodChoice" data-i18n="emotion">情绪</label><select id="moodChoice"></select>
-      <select id="sampleChoice" data-i18n-aria="sampleChoice"></select>
-    </div>
   </section>
 </div>
 <aside id="arch" hidden>

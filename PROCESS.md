@@ -183,3 +183,5 @@ Status: local handoff; not committed, pushed, merged or deployed. Based on main 
 - Matched the approved studio layout with a bordered canvas, separate caption and compact composer underneath. The original renderer now draws within that canvas area.
 - Matched archive and community cards and the two-column detail structure, with single-column layouts on phones. Added search, mood filtering, sorting and a seven-day element ranking.
 - Made the sound switch explicit in settings. Removed the continuous bed and generation sounds. Touching words in the studio or either detail plays a short mood-scale note.
+- Moved the ranking and filters into the search field’s expandable panel, and switched the community feed to one post per row.
+- Anchored the studio composer to the bottom and let the existing canvas fill the space above it.
