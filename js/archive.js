@@ -40,6 +40,21 @@ function save(text,emo){
 }
 const pad2=n=>String(n).padStart(2,'0');
 function archiveDreamTitle(text){return text.trim().split(/[。！？!?\n]/u)[0].slice(0,45)||text.trim().slice(0,45);}
+function archiveEntryTitle(entry){return typeof entry.title==='string'&&entry.title.trim()||archiveDreamTitle(entry.text);}
+function updateArchiveEntry(entry,changes){
+  if(entry._preset)return false;
+  const demo=typeof classroomActive!=='undefined'&&classroomActive;
+  const records=demo?classroomArchive:entry._legacy?legacyArchive:archive;
+  if(!records.some(record=>record.id===entry.id))return false;
+  const next=records.map(record=>record.id===entry.id?{...record,...changes}:record);
+  if(demo)classroomArchive=next;
+  else if(entry._legacy){
+    try{localStorage.setItem(LEGACY_KEY,JSON.stringify(next));legacyArchive=next;}
+    catch{return false;}
+  }else if(!persist(next))return false;
+  renderArchive();
+  return true;
+}
 function renderArchive(){
   const entries=archiveEntries();$('#archN').textContent=entries.length;
   if(typeof updateCommunityPublishControls==='function')updateCommunityPublishControls();
@@ -57,7 +72,7 @@ function renderArchive(){
     if(a.thumb){const im=document.createElement('img');im.src=a.thumb;im.alt='';b.append(im);}
     else if(typeof drawCommunityCover==='function'){const canvas=document.createElement('canvas');observeDreamCover(canvas,a.text,a.emo);b.append(canvas);}
     const m=document.createElement('span');m.className='meta';m.textContent=(a._preset?tx('samples'):`${pad2(d.getMonth()+1)}/${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`)+' · '+emoName(a.emo||'calm');
-    const title=document.createElement('strong');title.className='card-title';title.textContent=archiveDreamTitle(a.text);
+    const title=document.createElement('strong');title.className='card-title';title.textContent=archiveEntryTitle(a);
     const t=document.createElement('span');t.className='txt';t.textContent=a.text;
     b.append(title);
     if(t.textContent!==title.textContent)b.append(t);
