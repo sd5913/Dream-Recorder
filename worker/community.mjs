@@ -49,6 +49,13 @@ async function listPosts(db, url, json, owner) {
       values.push(term,term);
     }
     if(mood){filters.push('mood=?');values.push(mood);}
+    const selection=url.searchParams.get('ids');
+    if(selection!==null){
+      const ids=selection.split(',');
+      if(ids.length>60||ids.some(id=>!idPattern.test(id)))return json({error:'Invalid selection'},400);
+      filters.push('id IN ('+ids.map(()=>'?').join(',')+')');
+      values.push(...ids);
+    }
   }
   if (owner) {
     filters.push('owner_id = ?');
@@ -122,7 +129,7 @@ export async function handleCommunity(request, url, env, { json, session }) {
 
   if (pathname === collection && method === 'GET') return listPosts(db, url, json);
   if(pathname===collection+'/trends'&&method==='GET'){
-    const {results}=await db.prepare('SELECT body AS text FROM community_posts WHERE created_at>=? ORDER BY created_at DESC,id DESC LIMIT 60')
+    const {results}=await db.prepare('SELECT id,body AS text FROM community_posts WHERE created_at>=? ORDER BY created_at DESC,id DESC LIMIT 60')
       .bind(Date.now()-7*86400000).all();
     return json({dreams:results});
   }

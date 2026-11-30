@@ -116,10 +116,12 @@ test('search uses public titles and visible text and trends draw on recent publi
   assert.deepEqual((await feed({q:'MIDNIGHT',mood:'strange'})).map(post=>post.id),[hidden.id]);
   assert.deepEqual(await feed({q:'stairs'}),[]);
   assert.deepEqual(await feed({q:'Midnight',mood:'calm'}),[]);
+  assert.deepEqual((await feed({ids:[moon.id,hidden.id].join(','),mood:'strange'})).map(post=>post.id),[hidden.id]);
+  assert.equal((await request(path+'?ids=invalid')).status,400);
   await request(path+'/'+moon.id+'/like',{method:'PUT',account:'202'});
   assert.equal((await feed({order:'liked'}))[0].id,moon.id);
   const {dreams}=await (await request(path+'/trends')).json();
-  assert.ok(dreams.some(({text})=>text===moon.text));
-  assert.ok(dreams.some(({text})=>text===hidden.text));
-  assert.ok(dreams.every(row=>Object.keys(row).join()==='text'));
+  assert.ok(dreams.some(({id,text})=>id===moon.id&&text===moon.text));
+  assert.ok(dreams.some(({id,text})=>id===hidden.id&&text===hidden.text));
+  assert.ok(dreams.every(row=>Object.keys(row).sort().join()==='id,text'));
 });
