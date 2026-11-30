@@ -4,6 +4,7 @@ const idPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const moods = new Set(['calm', 'joy', 'fear', 'sad', 'strange', 'nostalgia']);
 const jpegPattern = /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]*={0,2}$/;
 const feedColumns = 'id, title, excerpt, display_name AS displayName, mood, thumbnail, created_at AS createdAt';
+const likeCount='(SELECT count(*) FROM community_likes WHERE post_id=community_posts.id)';
 
 async function readJson(request, limit) {
   if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) return null;
@@ -38,6 +39,17 @@ async function readPost(request) {
 
 async function listPosts(db, url, json, owner) {
   const filters = [], values = [];
+  const order=url.searchParams.get('order')||'recent';
+  const popular=!owner&&order==='liked';
+  if(!owner){
+    const term=(url.searchParams.get('q')||'').trim(),mood=url.searchParams.get('mood');
+    if(term.length>100||(mood&&!moods.has(mood))||!['recent','liked'].includes(order))return json({error:'Invalid filter'},400);
+    if(term){
+      filters.push('(instr(lower(title),lower(?))>0 OR instr(lower(CASE WHEN show_text=1 THEN body ELSE \'\' END),lower(?))>0)');
+      values.push(term,term);
+    }
+    if(mood){filters.push('mood=?');values.push(mood);}
+  }
   if (owner) {
     filters.push('owner_id = ?');
     values.push(owner.id);
@@ -51,22 +63,25 @@ async function listPosts(db, url, json, owner) {
   }
   const cursor = url.searchParams.get('cursor');
   if (cursor !== null) {
-    const [stamp, id, extra] = cursor.split('.');
-    if (!/^\d{1,13}$/.test(stamp) || !idPattern.test(id) || extra !== undefined) {
+    const parts=cursor.split('.');
+    const score=popular?parts.shift():null;
+    const [stamp,id]=parts;
+    if (parts.length!==2||!/^\d{1,13}$/.test(stamp)||!idPattern.test(id)||(popular&&!/^\d{1,10}$/.test(score))) {
       return json({ error: 'Invalid cursor' }, 400);
     }
-    filters.push('(created_at, id) < (?, ?)');
-    values.push(Number(stamp), id);
+    filters.push(popular?'('+likeCount+', created_at, id) < (?, ?, ?)':'(created_at, id) < (?, ?)');
+    if(popular)values.push(Number(score));
+    values.push(Number(stamp),id);
   }
   const where = filters.length ? ' WHERE ' + filters.join(' AND ') : '';
   const columns = owner ? feedColumns + ', source_id AS sourceId' : feedColumns +
-    ', (SELECT count(*) FROM community_likes WHERE post_id=community_posts.id) AS likes' +
+    ', '+likeCount+' AS likes' +
     ', (SELECT count(*) FROM community_comments WHERE post_id=community_posts.id) AS commentCount';
-  const { results } = await db.prepare('SELECT ' + columns + ' FROM community_posts' + where + ' ORDER BY created_at DESC, id DESC LIMIT ?')
+  const { results } = await db.prepare('SELECT '+columns+' FROM community_posts'+where+' ORDER BY '+(popular?'likes DESC, ':'')+'created_at DESC, id DESC LIMIT ?')
     .bind(...values, pageSize + 1).all();
   const posts = results.slice(0, pageSize);
   const last = posts.at(-1);
-  return json({ posts, nextCursor: results.length > pageSize ? last.createdAt + '.' + last.id : null });
+  return json({ posts, nextCursor: results.length > pageSize ? (popular?last.likes+'.':'')+last.createdAt+'.'+last.id : null });
 }
 
 async function engagement(db, id, user) {
@@ -106,6 +121,11 @@ export async function handleCommunity(request, url, env, { json, session }) {
   const db = env.DB;
 
   if (pathname === collection && method === 'GET') return listPosts(db, url, json);
+  if(pathname===collection+'/trends'&&method==='GET'){
+    const {results}=await db.prepare('SELECT body AS text FROM community_posts WHERE created_at>=? ORDER BY created_at DESC,id DESC LIMIT 60')
+      .bind(Date.now()-7*86400000).all();
+    return json({dreams:results});
+  }
   if (idPattern.test(id) && method === 'GET') {
     const post = await db.prepare('SELECT ' + feedColumns + ', body AS text, show_text AS showText FROM community_posts WHERE id = ?').bind(id).first();
     if(!post)return json({error:'Post not found'},404);

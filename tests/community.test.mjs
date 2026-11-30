@@ -104,3 +104,22 @@ test('cursor pagination returns each post exactly once', async () => {
   assert.equal(new Set([...first.posts, ...second.posts].map(post => post.id)).size, 15);
   assert.equal((await request(path + '?cursor=bad')).status, 400);
 });
+
+test('search uses public titles and visible text and trends draw on recent public artwork', async()=>{
+  const request=setup();
+  const publish=async draft=>(await (await request(path,{method:'POST',account:'101',body:{...dream,...draft}})).json()).post;
+  const moon=await publish({sourceId:'moon',title:'海上月亮',text:'梦见大海和一艘船。'});
+  const hidden=await publish({sourceId:'stairs',title:'Midnight',text:'The stairs opened into a cloud.',showText:false,mood:'strange'});
+  await publish({sourceId:'wood',title:'Forest',text:'I walked through a forest.',mood:'calm'});
+  async function feed(params){return (await (await request(path+'?'+new URLSearchParams(params))).json()).posts;}
+  assert.deepEqual((await feed({q:'大海'})).map(post=>post.id),[moon.id]);
+  assert.deepEqual((await feed({q:'MIDNIGHT',mood:'strange'})).map(post=>post.id),[hidden.id]);
+  assert.deepEqual(await feed({q:'stairs'}),[]);
+  assert.deepEqual(await feed({q:'Midnight',mood:'calm'}),[]);
+  await request(path+'/'+moon.id+'/like',{method:'PUT',account:'202'});
+  assert.equal((await feed({order:'liked'}))[0].id,moon.id);
+  const {dreams}=await (await request(path+'/trends')).json();
+  assert.ok(dreams.some(({text})=>text===moon.text));
+  assert.ok(dreams.some(({text})=>text===hidden.text));
+  assert.ok(dreams.every(row=>Object.keys(row).join()==='text'));
+});
