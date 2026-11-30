@@ -52,8 +52,9 @@ function enterRecorder(){
   document.body.classList.remove('entry-open');
   $('#ui').inert=false;
   cv.removeAttribute('aria-hidden');
-  if(entryQuery.has('demo'))openArchive();
-  if(moveFocus)(entryQuery.has('demo')?$('#archClose'):$('#btnArch')).focus();
+  if(entryQuery.has('demo')&&!location.hash)location.hash='archive';
+  if(typeof renderAppRoute==='function')renderAppRoute();
+  if(moveFocus)(entryQuery.has('demo')?$('#archClose'):$('#appNav [data-route="create"]')).focus();
 }
 async function checkAccount(){
   if(location.protocol==='file:'||hostedLogin)return null;
@@ -80,7 +81,7 @@ async function loadAccountArchive(me){
   $('#btnImport').hidden=!readLocal(KEY).length;
 }
 $('#btnImport').onclick=()=>{
-  if(!cloudUser)return;
+  if(!cloudUser||(typeof classroomActive!=='undefined'&&classroomActive))return;
   archive=[...new Map([...archive,...readLocal(KEY)].map(x=>[x.id,x])).values()].sort((a,b)=>b.ts-a.ts).slice(0,24);
   persist(archive);renderArchive();$('#btnImport').hidden=true;
 };
@@ -149,5 +150,8 @@ accountCheck.then(async me=>{
     profile.hidden=false;
   }
   $('#btnAccount').hidden=false;
+  $('#btnSettings').hidden=$('#accountGuest').hidden=true;
+  $('#btnLogout').hidden=false;
+  loginLink.hidden=true;
   enterRecorder();
 });

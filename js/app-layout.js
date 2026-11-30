@@ -1,0 +1,79 @@
+'use strict';
+
+Object.assign(STR.zh,{mainNav:'主导航',createNav:'创作',archTitle:'我的梦境',settings:'个人设置',guestState:'游客',archiveDefault:'档案视图',soundVolume:'音量',saveDream:'保存梦境',sampleChoice:'示例与我的梦境',autoMood:'自动识别',editDream:'继续编辑',privateDream:'私人梦境',backArchive:'返回我的梦境',signToEngage:'登录 GitHub 后可发布、点赞和评论'});
+Object.assign(STR.en,{mainNav:'Main navigation',createNav:'Create',archTitle:'My dreams',settings:'Settings',guestState:'Guest',archiveDefault:'Archive view',soundVolume:'Volume',saveDream:'Save dream',sampleChoice:'Examples and my dreams',autoMood:'Auto-detect',editDream:'Continue editing',privateDream:'Private dream',backArchive:'Back to my dreams',signToEngage:'Sign in with GitHub to publish, like and comment'});
+Object.assign(STR.zh,{languageSetting:'界面语言',liveHint:'继续写，画面会跟着变，点「保存梦境」存档'});
+Object.assign(STR.en,{languageSetting:'Language',liveHint:'The picture follows as you write. Choose Save dream to keep it.'});
+
+function studioExamples(){
+  const entries=[
+    ['潮汐把月亮推近','The tide drew the moon closer','我梦见海上浮着一轮月亮。一艘小船沿着银色的波浪漂来，海风很轻。','A moon floated above the sea. A boat drifted in on silver waves.','calm'],
+    ['云端的那扇门','A door in the clouds','我爬上一段没有尽头的楼梯。云里藏着一扇门，打开时，星星从门里落了下来。','I climbed an endless staircase to a door hidden in the clouds. Stars fell out when it opened.','strange'],
+    ['旧屋后有一片森林','A forest behind the old house','我回到小时候的老房子。推开窗，看见树和森林，院子里的猫还在等我。','I returned to the house from my childhood. There was a forest outside the window and a cat was waiting.','nostalgia'],
+    ['借一双翅膀','Borrowed wings','我从山顶跳进云里，像鸟一样飞过山和树林，第一次觉得这么自由。','I jumped into the clouds and flew like a bird over mountains and trees, feeling free.','joy'],
+    ['雨落在无人的街','Rain on an empty street','城市下着雨。我撑着伞走过空荡荡的道路，远处的窗一盏盏熄灭。','It was raining in the city. I held an umbrella and walked down the empty street.','sad'],
+    ['林间的火','A fire in the forest','森林里燃起一团火，红色的火光照亮树影。我看见一只眼睛，转身在黑暗里逃跑。','A fire burned in the forest, lighting up the trees. I saw an eye and ran into the dark.','fear']
+  ];
+  return entries.map(([zh,en,textZh,textEn,emo])=>LANG==='en'?{title:en,text:textEn,emo}:{title:zh,text:textZh,emo});
+}
+
+const archiveDefault=$('#archiveDefault');
+try{const value=localStorage.getItem('dream-recorder-archive-view');if(value==='list'||value==='sky')skyView=value;}catch{}
+archiveDefault.value=skyView;
+archiveDefault.onchange=()=>{
+  try{localStorage.setItem('dream-recorder-archive-view',archiveDefault.value);}catch{}
+  setSkyView(archiveDefault.value);
+};
+
+let archiveScroll=0, appSection='', resumeSky=false;
+function renderAppRoute(){
+  const route=location.hash.slice(1);
+  const section=route.startsWith('archive')?'archive':route.startsWith('community')?'community':'create';
+  const frontPublic=section==='community'&&!$('#entry').hidden;
+  document.body.classList.toggle('public-route',frontPublic);
+  document.body.dataset.page=section;
+  const privateEntry=route.startsWith('archive/');
+  $('#ui').inert=!$('#entry').hidden||section!=='create';
+  for(const link of document.querySelectorAll('#appNav a')){
+    if(link.dataset.route===section)link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+  }
+  if(section==='archive'&&!privateEntry&&$('#entry').hidden){
+    if($('#arch').hidden){
+      if(resumeSky&&appSection==='archive'&&skyView==='sky'){ $('#arch').hidden=false;sizeSky();skyFrame(); }
+      else openArchive();
+      $('#grid').scrollTop=archiveScroll;
+    }
+  }else if(!$('#arch').hidden){
+    archiveScroll=$('#grid').scrollTop;
+    resumeSky=privateEntry&&skyView==='sky';
+    closeArchive();
+  }
+  if(privateEntry&&$('#entry').hidden)renderPrivateDreamRoute(route.slice(8));
+  if(section!==appSection&&$('#accountPanel').matches(':popover-open'))$('#accountPanel').hidePopover();
+  appSection=section;
+}
+function openPrivateDream(entry){location.hash='archive/'+encodeURIComponent(entry.id);}
+function refreshAppLanguage(){
+  if(typeof appSection==='undefined'||!appSection)return;
+  const route=location.hash.slice(1);
+  if(route==='archive'&&skyView==='sky')renderSkyInfo();
+  if(route.startsWith('archive/')){
+    activeDreamRoute='';
+    renderPrivateDreamRoute(route.slice(8));
+  }
+  if(route==='community'){
+    clearCommunityFeed();
+    communityFeed.hidden=true;
+    renderCommunityFeedRoute();
+  }
+  if(route.startsWith('community/'))renderCommunityDreamRoute();
+}
+for(const link of document.querySelectorAll('#appNav a')){
+  link.addEventListener('click',()=>{
+    if(!$('#entry').hidden&&document.body.classList.contains('public-route'))enterRecorder();
+  });
+}
+addEventListener('hashchange',renderAppRoute);
+applyLang();
+renderAppRoute();

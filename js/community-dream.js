@@ -28,6 +28,7 @@ const communityDreamPrefix = '#community/';
 let communityDreamRequest, communityDreamFrame = 0;
 let communityDreamParts = [], communityDreamWidth = 0, communityDreamHeight = 0, communityDreamScale = 1;
 let communityDreamLast = 0;
+let activeDreamRoute = '';
 
 function setCommunityDreamMessage(node, key) {
   if (key) node.dataset.i18n = key;
@@ -111,25 +112,45 @@ function stopCommunityDreamPicture() {
   communityDreamParts = [];
 }
 
-async function openCommunityDream(id) {
+function beginDreamRoute(route, isPrivate) {
+  activeDreamRoute = route;
   communityDreamRequest?.abort();
   stopCommunityDreamPicture();
   const request = new AbortController();
   communityDreamRequest = request;
-  communityDream.setAttribute('aria-label', tx('communityDetail'));
+  communityDream.setAttribute('aria-label', tx(isPrivate?'privateDream':'communityDetail'));
   communityDream.removeAttribute('aria-labelledby');
   communityDreamContent.hidden = communityDreamShare.hidden = communityDreamLink.hidden = true;
+  $('#privateDreamActions').hidden = true;
+  $('#communityReactions').hidden = true;
+  const back=$('#communityDreamBack');
+  back.dataset.i18n=isPrivate?'backArchive':'communityBack';
+  back.textContent=tx(back.dataset.i18n);
   setCommunityDreamMessage(communityDreamShareStatus, '');
   setCommunityDreamMessage(communityDreamStatus, 'communityDreamLoading');
   communityDream.scrollTop = 0;
-  if (!communityDream.open) communityDream.showModal();
+  communityDream.hidden = false;
+  return request;
+}
 
+async function showDreamPicture(text, mood, request) {
+  await ensureFont(text);
+  if (request.signal.aborted) return;
+  communityDreamParts = exampleWords(text, EMO[mood]?mood:'calm', 800)
+    .map(part => ({ ...part, dx: 0, dy: 0, vx: 0, vy: 0 }));
+  sizeCommunityDream();
+  communityDreamLast = performance.now();
+  communityDreamFrame = requestAnimationFrame(drawCommunityDream);
+}
+
+async function openCommunityDream(id) {
+  const request=beginDreamRoute('community/'+id,false);
   try {
     if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id)) {
       setCommunityDreamMessage(communityDreamStatus, 'communityDreamMissing');
       return;
     }
-    const response = await fetch('/api/community/' + encodeURIComponent(id), {
+    const response = await communityFetch('/api/community/' + encodeURIComponent(id), {
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(8000)])
     });
     if (request.signal.aborted) return;
@@ -138,7 +159,7 @@ async function openCommunityDream(id) {
       return;
     }
     if (!response.ok) throw new Error('Community dream unavailable');
-    const { post } = await response.json();
+    const { post, engagement } = await response.json();
     if (request.signal.aborted) return;
 
     communityDreamTitle.textContent = post.title;
@@ -146,34 +167,64 @@ async function openCommunityDream(id) {
     const author = post.displayName || (LANG === 'en' ? 'Anonymous' : '匿名');
     $('#communityDreamMeta').textContent = [author, emoName(post.mood), date].join(' · ');
     $('#communityDreamText').textContent = post.text;
+    $('#communityDreamText').hidden=post.showText===false;
     communityDream.setAttribute('aria-labelledby', 'communityDreamTitle');
     communityDreamContent.hidden = communityDreamShare.hidden = false;
     setCommunityDreamMessage(communityDreamStatus, '');
 
-    await ensureFont(post.text);
-    if (request.signal.aborted) return;
-    communityDreamParts = exampleWords(post.text, post.mood, 800)
-      .map(part => ({ ...part, dx: 0, dy: 0, vx: 0, vy: 0 }));
-    sizeCommunityDream();
-    communityDreamLast = performance.now();
-    communityDreamFrame = requestAnimationFrame(drawCommunityDream);
+    renderCommunityReactions(id,engagement,request.signal);
+    await showDreamPicture(post.text,post.mood,request);
   } catch {
     if (!request.signal.aborted) setCommunityDreamMessage(communityDreamStatus, 'communityDreamUnavailable');
   }
+}
+
+function renderPrivateDreamRoute(key) {
+  if(activeDreamRoute==='archive/'+key&&!communityDream.hidden)return;
+  const request=beginDreamRoute('archive/'+key,true);
+  let id;
+  try{id=decodeURIComponent(key);}catch{}
+  const entry=archiveEntries().find(item=>item.id===id);
+  if(!entry){setCommunityDreamMessage(communityDreamStatus,'communityDreamMissing');return;}
+  communityDreamTitle.textContent=entry.text.trim().slice(0,55);
+  $('#communityDreamMeta').textContent=[entry._preset?tx('samples'):new Date(entry.ts).toLocaleDateString(document.documentElement.lang),emoName(entry.emo||'calm')].join(' · ');
+  $('#communityDreamText').textContent=entry.text;
+  $('#communityDreamText').hidden=false;
+  communityDream.setAttribute('aria-labelledby','communityDreamTitle');
+  communityDreamContent.hidden=$('#privateDreamActions').hidden=false;
+  setCommunityDreamMessage(communityDreamStatus,'');
+  const publish=$('#privateDreamPublish');
+  publish.replaceChildren();
+  addCommunityPublishAction(publish,entry);
+  $('#privateDreamEdit').onclick=()=>{
+    $('#inp').value=entry.text;autosize();location.hash='create';commit(entry.text,'archive',entry.emo);
+  };
+  $('#privateDreamExport').onclick=()=>{
+    const image=document.createElement('canvas');
+    image.width=communityDreamCanvas.width;image.height=communityDreamCanvas.height;
+    const context=image.getContext('2d');context.fillStyle='#090a11';context.fillRect(0,0,image.width,image.height);
+    context.drawImage(communityDreamCanvas,0,0);
+    const link=document.createElement('a');link.download='dream-recorder.png';link.href=image.toDataURL('image/png');link.click();
+  };
+  showDreamPicture(entry.text,entry.emo,request).catch(()=>{
+    if(!request.signal.aborted)setCommunityDreamMessage(communityDreamStatus,'communityDreamUnavailable');
+  });
 }
 
 function renderCommunityDreamRoute() {
   if (location.hash.startsWith(communityDreamPrefix)) {
     openCommunityDream(location.hash.slice(communityDreamPrefix.length));
   } else {
+    activeDreamRoute='';
     communityDreamRequest?.abort();
     stopCommunityDreamPicture();
-    if (communityDream.open) communityDream.close();
+    communityDream.hidden=true;
+    $('#communityReactions').replaceChildren();
   }
 }
 
 function backToCommunity() {
-  location.hash = 'community';
+  location.hash = activeDreamRoute.startsWith('archive/')?'archive':'community';
 }
 $('#communityDreamBack').onclick = backToCommunity;
 communityDream.addEventListener('cancel', event => {

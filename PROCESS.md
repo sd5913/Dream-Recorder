@@ -160,3 +160,20 @@ Status: local handoff; not committed, pushed, merged or deployed. Based on main 
 - Added a separate bilingual sign-in screen with the existing star field and dream words between the entry options and GitHub authorization. Guest entry stays direct.
 >>>>>>> main
 
+
+## 30 Nov 2026 · Responsive interaction preview
+
+- Added a separate preview page with three persistent destinations, private dream detail, archive list and sky views, and a full-page community gallery.
+- Reused the typography engine for live creation, public previews, card covers and touch interaction. Public artwork is regenerated from words entered in the publication form.
+- Connected local publishing, withdrawal, likes, comments and dream replies. Preview data stays in its own browser storage.
+- Moved dream replies into the public detail's comment form. Verified that the original application files match upstream and that preview artwork and sky presentation stay in the separate preview entry.
+- Condensed mobile composition into one input area with dictation and save. Added a guest settings menu with the original GitHub sign-in entry and a browser-local archive view preference.
+- Put the canvas above the composer across screen orientations and made all preview examples available in the composer. Added a keyboard-only classroom mode with simulated archive entries and posts in separate session storage.
+- Checked the full guest flow in Chrome at 390 × 844 and 1440 × 900. Voice input depends on browser support and microphone permissions.
+
+## 30 Nov 2026 · Main application integration
+
+- Integrated the three main destinations, single-column studio, private dream detail and bilingual settings into index.html.
+- Kept the original dream recognition, word physics, PNG export, archive storage and 3D sky. Open from the sky now goes through a dream detail.
+- Added D1-backed likes and comments, a separate public cover generated from the approved words, and an in-memory classroom mode.
+- Reduced audio levels and repeat work, bounded polyphony, and stopped and disconnected both oscillators in each old chord voice.

@@ -157,7 +157,7 @@ function selectSky(i){
   if(i===skySelected){enterSkyDream();return;}
   skySelected=i;skyTarget=skyNodes[i].centre.slice();skyTargetZoom=2.6;renderSkyInfo();
 }
-function enterSkyDream(){const n=skyNodes[skySelected];if(!n)return;closeArchive();$('#inp').value=n.a.text;autosize();commit(n.a.text,'archive',n.a.emo);}
+function enterSkyDream(){const n=skyNodes[skySelected];if(n)openPrivateDream(n.a);}
 skyCanvas.addEventListener('pointerdown',e=>{skyDrag={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY};skyMoved=false;skyCanvas.setPointerCapture(e.pointerId);});
 skyCanvas.addEventListener('pointermove',e=>{if(!skyDrag)return;const dx=e.clientX-skyDrag.x,dy=e.clientY-skyDrag.y;
   if(Math.hypot(e.clientX-skyDrag.startX,e.clientY-skyDrag.startY)>5)skyMoved=true;

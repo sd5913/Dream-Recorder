@@ -1,15 +1,42 @@
 'use strict';
 /* ---------- UI wiring ---------- */
 let tt=0;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2400);}
-/* sample buttons and mood chips hold text, so they are rebuilt whenever the language changes */
+/* Options hold translated text, so they are rebuilt whenever the language changes. */
 function buildChrome(){
-  const sm=$('#samples'),em=$('#emos');
-  sm.querySelectorAll('.sample').forEach(e=>e.remove());em.querySelectorAll('.chip').forEach(e=>e.remove());
-  tx('samplesList').forEach(([l,t])=>{const b=document.createElement('button');b.type='button';b.className='sample';b.textContent=l;b.onclick=()=>{$('#inp').value=t;autosize();userEmo=null;commit(t,'sample');};sm.append(b);});
-  Object.keys(EMO).forEach(k=>{const b=document.createElement('button');b.type='button';b.className='chip';b.dataset.k=k;b.setAttribute('aria-pressed',String(k===userEmo));
-    b.style.setProperty('--c',`hsl(${EMO[k].ui[0]} ${EMO[k].ui[1]}% ${EMO[k].ui[2]}%)`);b.innerHTML=`<i></i>${emoName(k)}`;
-    b.onclick=()=>{userEmo=userEmo===k?null:k;applyEmotion(userEmo||(cur?detectEmotion(cur.text):'calm'));};em.append(b);});
+  const moods=$('#moodChoice');
+  moods.replaceChildren(new Option(tx('autoMood'),''),...Object.keys(EMO).map(key=>new Option(emoName(key),key)));
+  moods.value=userEmo||'';
+  renderSampleChoices();
 }
+let sampleChoices=[];
+function renderSampleChoices(){
+  const group=(label,options)=>{
+    const element=document.createElement('optgroup');element.label=label;
+    for(const item of options){
+      const index=sampleChoices.push(item)-1;
+      element.append(new Option(item.title,String(index)));
+    }
+    return element;
+  };
+  sampleChoices=[];
+  const examples=tx('samplesList').map(([title,text])=>({title,text}));
+  if(typeof studioExamples!=='undefined')examples.push(...studioExamples());
+  const select=$('#sampleChoice');
+  select.replaceChildren(new Option(tx('sampleChoice'),''),group(tx('samples'),examples));
+  const saved=archiveEntries().filter(item=>!item._preset);
+  if(saved.length)select.append(group(tx('archTitle'),saved.map(item=>({...item,title:item.text.trim().slice(0,35)}))));
+}
+$('#sampleChoice').onchange=event=>{
+  if(!event.target.value)return;
+  const chosen=sampleChoices[Number(event.target.value)];event.target.value='';
+  if(!chosen)return;
+  clearTimeout(liveT);inp.value=chosen.text;autosize();userEmo=chosen.emo||null;
+  $('#moodChoice').value=userEmo||'';commit(chosen.text,'sample');
+};
+$('#moodChoice').onchange=event=>{
+  userEmo=event.target.value||null;
+  applyEmotion(userEmo||(cur?detectEmotion(cur.text):'calm'));
+};
 const inp=$('#inp');
 function autosize(){inp.style.height='auto';inp.style.height=Math.min(96,inp.scrollHeight)+'px';}
 inp.addEventListener('input',autosize);
@@ -22,8 +49,7 @@ inp.addEventListener('compositionend',()=>{composing=false;liveSoon();});
 inp.addEventListener('input',liveSoon);
 inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#form').requestSubmit();}});
 $('#form').addEventListener('submit',e=>{e.preventDefault();const t=inp.value.trim();if(!t)return;clearTimeout(liveT);inp.value='';autosize();inp.blur();commit(t,'user');});
-$('#btnArch').onclick=openArchive;$('#archClose').onclick=closeArchive;
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeArchive();});
+$('#archClose').onclick=()=>location.hash='create';
 $('#btnSound').onclick=()=>Snd.toggle();
 $('#btnLang').onclick=()=>setLang(LANG==='en'?'zh':'en');
 $('#btnSave').onclick=()=>{if(typeof exportPNG==='function')exportPNG();};

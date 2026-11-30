@@ -5,11 +5,16 @@ Use the same origin as the Cloudflare Worker. Public reads require no session. T
 | Method and path | Result |
 | --- | --- |
 | GET /api/community?cursor=… | Public feed with `posts` and `nextCursor`. |
-| GET /api/community/<id> | Public detail as `{ post }`, including full `text`. |
+| GET /api/community/<id> | Public detail as `{ post, engagement }`. The post includes the words used to render the public canvas. |
 | GET /api/community/mine?cursor=… | The signed-in author's posts, including each private `sourceId`. |
 | GET /api/community/mine?source=… | Signed-in author's publication for an archive entry as `{ post }`; `post` is null if absent. |
 | POST /api/community | Publish the approved snapshot; returns 201 with `{ post }`. An already-published source returns 409. |
 | DELETE /api/community/<id> | Withdraw as author; returns `{ withdrawn: true }`. Unknown or other-author IDs return 404. |
+| PUT /api/community/<id>/like | Set the signed-in account's like. Returns updated `engagement`. |
+| DELETE /api/community/<id>/like | Clear the signed-in account's like. Returns updated `engagement`. |
+| POST /api/community/<id>/comments | Add `{ text, dreamReply }` with a signed-in account. Returns the updated count and latest 50 comments. |
+
+The publishing request accepts optional `showText` (defaults to true for older clients). With it off the public feed excerpt is blank and the detail hides the standalone paragraph. The words remain public for drawing on the canvas. Comments may show the GitHub login. Apply `0003_community_engagement.sql` before deploying the Worker.
 
 Feed items have `id` (UUID), `title`, `excerpt`, `displayName` (empty means anonymous), `mood`, `thumbnail` (empty or a JPEG data URL), and `createdAt` (Unix milliseconds). Results are newest first, twelve at a time, with an opaque cursor or null. Public responses expose neither account IDs nor private archive IDs.
 

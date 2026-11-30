@@ -2,7 +2,7 @@
   "private": true,
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test:cloud": "node --test tests/cloud.test.mjs",
+    "test:cloud": "node --test tests/cloud.test.mjs tests/community.test.mjs",
     "dev:cloud": "npm run build && wrangler dev",
     "db:local": "wrangler d1 migrations apply dream-recorder --local",
     "deploy:check": "node scripts/deploy.mjs --check",

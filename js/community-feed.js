@@ -18,7 +18,7 @@ const communityFeedList = $('#communityFeedList');
 const communityFeedStatus = $('#communityFeedStatus');
 const communityFeedMore = $('#communityFeedMore');
 const communityFeedHosted = $('#communityFeedHosted');
-let communityFeedRequest, communityFeedCursor = null;
+let communityFeedRequest, communityFeedCursor = null, communityFeedScroll=0;
 
 function communityFeedMessage(key) {
   if (key) communityFeedStatus.dataset.i18n = key;
@@ -31,11 +31,13 @@ function communityFeedCard(post) {
   const anchor = document.createElement('a');
   anchor.className = 'community-feed-card';
   anchor.href = '#community/' + encodeURIComponent(post.id);
-  const artwork = document.createElement(post.thumbnail ? 'img' : 'span');
+  const artwork = document.createElement(post.thumbnail ? 'img' : post.excerpt ? 'canvas' : 'span');
   if (post.thumbnail) {
     artwork.src = post.thumbnail;
     artwork.alt = '';
     artwork.loading = 'lazy';
+  } else if(post.excerpt) {
+    observeDreamCover(artwork,post.excerpt,post.mood);
   } else {
     artwork.className = 'community-feed-art';
     artwork.textContent = '✦';
@@ -49,7 +51,11 @@ function communityFeedCard(post) {
   meta.className = 'community-feed-meta';
   const date = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: 'medium' }).format(post.createdAt);
   meta.textContent = [post.displayName || tx('communityAnonymous'), emoName(post.mood), date].join(' · ');
-  anchor.append(artwork, title, summary, meta);
+  const counts=document.createElement('p');counts.className='community-feed-counts';
+  counts.textContent='♡ '+(post.likes||0)+' · 💬 '+(post.commentCount||0);
+  anchor.append(artwork,title);
+  if(post.excerpt)anchor.append(summary);
+  anchor.append(meta,counts);
   item.append(anchor);
   return item;
 }
@@ -63,7 +69,7 @@ async function loadCommunityFeed(cursor) {
   communityFeedMessage('communityLoading');
   try {
     const query = cursor ? '?cursor=' + encodeURIComponent(cursor) : '';
-    const response = await fetch('/api/community' + query, {
+    const response = await communityFetch('/api/community' + query, {
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(8000)])
     });
     if (!response.ok) throw new Error('Community feed unavailable');
@@ -83,32 +89,44 @@ async function loadCommunityFeed(cursor) {
   }
 }
 
+const communityCoverPosts=new WeakMap();
+const communityCoverObserver=new IntersectionObserver(entries=>{
+  for(const entry of entries){
+    if(!entry.isIntersecting)continue;
+    const canvas=entry.target, post=communityCoverPosts.get(canvas);
+    communityCoverObserver.unobserve(canvas);
+    if(post)drawCommunityCover(canvas,post.text,post.mood);
+  }
+});
+function observeDreamCover(canvas,text,mood){
+  canvas.width=300;canvas.height=180;
+  canvas.setAttribute('aria-hidden','true');
+  communityCoverPosts.set(canvas,{text,mood});
+  communityCoverObserver.observe(canvas);
+}
+function clearCommunityFeed(){
+  for(const canvas of communityFeedList.querySelectorAll('canvas'))communityCoverObserver.unobserve(canvas);
+  communityFeedList.replaceChildren();
+  communityFeedCursor=null;
+  communityFeedScroll=0;
+}
+
 function renderCommunityFeedRoute() {
   if (location.hash !== '#community') {
     communityFeedRequest?.abort();
-    if (communityFeed.open) communityFeed.close();
+    if(!communityFeed.hidden)communityFeedScroll=communityFeed.scrollTop;
+    communityFeed.hidden = true;
     return;
   }
-  if (communityFeed.open) return;
+  if (!communityFeed.hidden) return;
+  communityFeed.hidden = false;
+  if (communityFeedList.childElementCount){communityFeed.scrollTop=communityFeedScroll;return;}
   communityFeedCursor = null;
-  communityFeedList.replaceChildren();
-  communityFeed.showModal();
+  clearCommunityFeed();
   loadCommunityFeed(null);
 }
 
-function dismissCommunityFeed() {
-  const next = new URL(location.href);
-  next.hash = '';
-  history.replaceState(history.state, '', next);
-  renderCommunityFeedRoute();
-}
-
-$('#btnCommunity').onclick = () => { location.hash = 'community'; };
-$('#communityFeedClose').onclick = dismissCommunityFeed;
+$('#communityFeedClose').onclick = () => { location.hash = 'create'; };
 communityFeedMore.onclick = () => loadCommunityFeed(communityFeedCursor);
-communityFeed.addEventListener('cancel', event => {
-  event.preventDefault();
-  dismissCommunityFeed();
-});
 addEventListener('hashchange', renderCommunityFeedRoute);
 document.addEventListener('DOMContentLoaded', renderCommunityFeedRoute);
