@@ -154,7 +154,7 @@ The community is served by the Worker. Guests can browse public work. A GitHub s
 
 Community search matches public titles and visible paragraphs. Open the search field to see the seven-day ranking, which uses the original keyword matcher and counts an element at most once per dream across the 60 most recent public works in that window. Select an element to see those matching works.
 
-Dream sound is off by default. When enabled, artwork has quiet phrases based on the existing mood chords. Touching a word on the creation canvas or in a private or public dream adds a short synthesised plucked-string note. The Ambience slider can reduce or mute the background phrases independently. Each phrase fades out and audio stops when no artwork is open.
+Dream sound is off by default. When enabled, artwork has a continuous backing track made from lightly overlapping notes based on the existing mood chords. Touching a word on the creation canvas or in a private or public dream adds a short synthesised plucked-string note. The Ambience slider can reduce or mute the backing independently. Audio stops when no artwork is open.
 
 ## Credits
 

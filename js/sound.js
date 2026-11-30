@@ -1,5 +1,5 @@
 'use strict';
-/* Quiet, finite mood phrases sit underneath the word-triggered notes. */
+/* Overlapping finite notes carry the mood under the word-triggered plucks. */
 const TOUCH_VOICES={
   calm:{partials:[1,.36,.17,.06,.025],attack:.014,length:.61,brightness:2050},
   joy:{partials:[1,.50,.28,.13,.07,.03],attack:.009,length:.53,brightness:2950},
@@ -9,16 +9,16 @@ const TOUCH_VOICES={
   nostalgia:{partials:[1,.49,.20,.08,.035],attack:.018,length:.72,brightness:1910}
 };
 const AMBIENT_PHRASES={
-  calm:{order:[0,2,3,1],beat:.92,tail:2.65},
-  joy:{order:[0,1,2,3],beat:.63,tail:1.8},
-  fear:{order:[0,2,1,3],beat:1.04,tail:1.58},
-  sad:{order:[3,2,1,0],beat:1.08,tail:2.6},
-  strange:{order:[1,3,0,2],beat:.78,tail:2.15},
-  nostalgia:{order:[0,1,3,2],beat:.94,tail:2.55}
+  calm:{order:[0,2,1,3,2,1,3,2],beat:.82,tail:2.14},
+  joy:{order:[0,1,2,3,1,2,3,2],beat:.61,tail:1.55},
+  fear:{order:[0,2,3,2,1,3,2,3],beat:.94,tail:2.06},
+  sad:{order:[3,2,1,2,0,1,2,1],beat:.97,tail:2.5},
+  strange:{order:[1,3,0,2,3,1,2,0],beat:.76,tail:1.8},
+  nostalgia:{order:[0,1,3,2,1,2,3,1],beat:.86,tail:2.2}
 };
 const Snd={
   ctx:null,on:false,master:null,notes:new Set(),waves:new Map(),volume:.4,lastPluck:-1,
-  ambientVolume:.30,ambientScene:null,ambientVoices:new Set(),ambientTimer:null,ambientStep:0,
+  ambientVolume:.30,ambientScene:null,ambientVoices:new Set(),ambientTimer:null,ambientStep:0,ambientNext:0,
   init(){
     if(this.ctx)return true;
     const Audio=window.AudioContext||window.webkitAudioContext;
@@ -29,7 +29,10 @@ const Snd={
     this.ambientGain=context.createGain();this.ambientGain.gain.value=this.ambientVolume;
     const soften=context.createBiquadFilter();
     soften.type='lowpass';soften.frequency.value=1250;
-    this.ambientGain.connect(soften);soften.connect(this.master);
+    const removeRumble=context.createBiquadFilter();
+    removeRumble.type='highpass';removeRumble.frequency.value=120;
+    this.ambientGain.connect(removeRumble);removeRumble.connect(soften);soften.connect(this.master);
+    this.ambientWave=context.createPeriodicWave(new Float32Array(5),Float32Array.of(0,1,.23,.08,.025));
     const filter=context.createBiquadFilter();
     filter.type='lowpass';filter.frequency.value=3800;
     this.master.connect(filter);filter.connect(context.destination);
@@ -65,6 +68,7 @@ const Snd={
   },
   stopAmbient(){
     clearTimeout(this.ambientTimer);this.ambientTimer=null;
+    this.ambientNext=0;
     if(!this.ctx)return;
     const time=this.ctx.currentTime;
     for(const voice of this.ambientVoices){
@@ -79,16 +83,18 @@ const Snd={
   playAmbientPhrase(){
     if(this.ambientTimer||!this.on||!this.ambientScene||!this.volume||!this.ambientVolume||document.hidden||this.ctx.state!=='running')return;
     const context=this.ctx,key=this.ambientScene,phrase=AMBIENT_PHRASES[key],chord=EMO[key].chord;
-    const time=context.currentTime+.045;
-    for(let i=0;i<3&&this.ambientVoices.size<6;i++){
+    const start=Math.max(context.currentTime+.035,this.ambientNext);
+    if(this.ambientVoices.size<6){
       const osc=context.createOscillator(),gain=context.createGain();
-      const index=phrase.order[(this.ambientStep+i)%phrase.order.length];
+      const index=phrase.order[this.ambientStep];
       let frequency=chord[index];
       while(frequency<132)frequency*=2;
-      osc.type=i===0?'sine':'triangle';osc.frequency.value=frequency;
-      const start=time+phrase.beat*i;
+      if(this.ambientStep%4===2)frequency*=2;
+      osc.setPeriodicWave(this.ambientWave);osc.frequency.value=frequency;
+      const peak=this.ambientStep%4===0?.12:.088;
       gain.gain.setValueAtTime(0,start);
-      gain.gain.linearRampToValueAtTime(.15-i*.025,start+.26);
+      gain.gain.linearRampToValueAtTime(peak,start+.24);
+      gain.gain.exponentialRampToValueAtTime(peak*.39,start+phrase.beat*1.25);
       gain.gain.exponentialRampToValueAtTime(.0002,start+phrase.tail);
       osc.connect(gain);gain.connect(this.ambientGain);
       const voice={osc,gain,fading:false};this.ambientVoices.add(voice);
@@ -96,9 +102,11 @@ const Snd={
       osc.start(start);osc.stop(start+phrase.tail+.05);
     }
     this.ambientStep=(this.ambientStep+1)%phrase.order.length;
+    // Schedule against the audio clock so successive envelopes overlap even across phrase boundaries.
+    this.ambientNext=start+phrase.beat;
     this.ambientTimer=setTimeout(()=>{
       this.ambientTimer=null;this.playAmbientPhrase();
-    },(phrase.beat*2+phrase.tail+.36)*1000);
+    },Math.max(35,(this.ambientNext-context.currentTime-.14)*1000));
   },
   pluck(x,y,mood=emoKey){
     if(!this.on||this.ctx.state!=='running'||this.volume===0||this.notes.size>=4)return;
