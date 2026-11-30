@@ -1,11 +1,15 @@
 'use strict';
 /* The audio graph is idle until enabled and makes sound only on a word hit. */
 const TOUCH_VOICES={
-  calm:['sine',.43],joy:['triangle',.33],fear:['triangle',.27],
-  sad:['sine',.48],strange:['triangle',.35],nostalgia:['sine',.48]
+  calm:{partials:[1,.36,.17,.06,.025],attack:.014,length:.61,brightness:2050},
+  joy:{partials:[1,.50,.28,.13,.07,.03],attack:.009,length:.53,brightness:2950},
+  fear:{partials:[1,.18,.40,.08,.10],attack:.011,length:.37,brightness:1700},
+  sad:{partials:[1,.27,.12,.05],attack:.024,length:.71,brightness:1400},
+  strange:{partials:[1,.20,.27,.17,.04,.07],attack:.012,length:.58,brightness:2450},
+  nostalgia:{partials:[1,.49,.20,.08,.035],attack:.018,length:.72,brightness:1910}
 };
 const Snd={
-  ctx:null,on:false,master:null,notes:new Set(),volume:.4,lastPluck:-1,
+  ctx:null,on:false,master:null,notes:new Set(),waves:new Map(),volume:.4,lastPluck:-1,
   init(){
     if(this.ctx)return true;
     const Audio=window.AudioContext||window.webkitAudioContext;
@@ -14,9 +18,16 @@ const Snd={
     const context=this.ctx;
     this.master=context.createGain();this.master.gain.value=0;
     const filter=context.createBiquadFilter();
-    filter.type='lowpass';filter.frequency.value=1800;
+    filter.type='lowpass';filter.frequency.value=3800;
     this.master.connect(filter);filter.connect(context.destination);
     return true;
+  },
+  voiceWave(key,voice){
+    if(!this.waves.has(key)){
+      const partials=Float32Array.from([0,...voice.partials]);
+      this.waves.set(key,this.ctx.createPeriodicWave(new Float32Array(partials.length),partials));
+    }
+    return this.waves.get(key);
   },
   setVolume(value){
     this.volume=clamp(value,0,1);
@@ -27,20 +38,26 @@ const Snd={
     const context=this.ctx,time=context.currentTime;
     if(time-this.lastPluck<.16)return;
     this.lastPluck=time;
-    const scale=(EMO[mood]||EMO.calm).scale;
-    const [wave,duration]=TOUCH_VOICES[mood]||TOUCH_VOICES.calm;
-    const osc=context.createOscillator(),gain=context.createGain(),pan=context.createStereoPanner?.();
-    osc.type=wave;
-    osc.frequency.value=scale[Math.floor(clamp(1-y,0,.999)*scale.length)]*(x>.5?1:.5);
+    const key=Object.hasOwn(TOUCH_VOICES,mood)?mood:'calm';
+    const scale=EMO[key].scale,voice=TOUCH_VOICES[key];
+    const osc=context.createOscillator(),gain=context.createGain(),filter=context.createBiquadFilter();
+    const pan=context.createStereoPanner?.();
+    osc.setPeriodicWave(this.voiceWave(key,voice));
+    const pitch=scale[Math.floor(clamp(1-y,0,.999)*scale.length)]*(x>.5?1:.5);
+    osc.frequency.value=pitch;
+    filter.type='lowpass';filter.Q.value=.35;
+    filter.frequency.setValueAtTime(voice.brightness,time);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(pitch*2.2,700),time+voice.length*.6);
     gain.gain.setValueAtTime(0,time);
-    gain.gain.linearRampToValueAtTime(.14,time+.018);
-    gain.gain.exponentialRampToValueAtTime(.0001,time+duration);
-    osc.connect(gain);
+    gain.gain.linearRampToValueAtTime(.16,time+voice.attack);
+    gain.gain.exponentialRampToValueAtTime(.048,time+voice.length*.24);
+    gain.gain.exponentialRampToValueAtTime(.00015,time+voice.length);
+    osc.connect(filter);filter.connect(gain);
     if(pan){pan.pan.value=clamp(x*1.5-.75,-1,1);gain.connect(pan);pan.connect(this.master);}
     else gain.connect(this.master);
     this.notes.add(osc);
-    osc.onended=()=>{this.notes.delete(osc);osc.disconnect();gain.disconnect();pan?.disconnect();};
-    osc.start(time);osc.stop(time+duration+.02);
+    osc.onended=()=>{this.notes.delete(osc);osc.disconnect();filter.disconnect();gain.disconnect();pan?.disconnect();};
+    osc.start(time);osc.stop(time+voice.length+.02);
   },
   syncControl(){
     $('#btnSound').setAttribute('aria-checked',String(this.on));
@@ -55,7 +72,7 @@ const Snd={
     }else{
       this.on=false;
       this.master.gain.setTargetAtTime(0,this.ctx.currentTime,.018);
-      this.sleep=setTimeout(()=>{if(!this.on)this.ctx.suspend().catch(()=>{});},530);
+      this.sleep=setTimeout(()=>{if(!this.on)this.ctx.suspend().catch(()=>{});},780);
     }
     this.syncControl();
   }
