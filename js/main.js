@@ -16,5 +16,5 @@ new ResizeObserver(()=>{
 
 applyLang();resize();applyEmotion('calm');
 window.__dream={commit:(t,e)=>commit(t,'test',e,true),ptr,get n(){return parts.length;},get cur(){return cur;},misses:missList};
-commit(tx('boot'),'boot');
+commit(defaultDreamText(),'boot');
 requestAnimationFrame(frame);

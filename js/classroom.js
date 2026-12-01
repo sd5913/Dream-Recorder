@@ -91,7 +91,7 @@ addEventListener('keydown',event=>{
   communityFeed.hidden=true;
   clearCommunityFeed();
   renderArchive();
-  commit($('#inp').value.trim()||tx('boot'),'boot');
+  commit($('#inp').value.trim()||defaultDreamText(),'boot');
   const target=classroomActive?'community':'create';
   if(location.hash==='#'+target){renderCommunityFeedRoute();renderAppRoute();}
   else location.hash=target;

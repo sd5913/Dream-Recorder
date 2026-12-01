@@ -18,7 +18,7 @@ const STR={
     tSave:'保存为图片',exported:'图片已保存',exportFail:'无法生成图片',viewSky:'星空',viewList:'列表',open:'打开',delShort:'删除',skyHint:'每团星云是一个梦，形状来自它的画面。拖动旋转，滚轮拉近，点一团星云飞过去，再点一次进入。',skyBack:'返回',skyAria:n=>`梦境星空，共 ${n} 个梦。左右方向键选择，回车进入。也可以切换到列表。`,liveHint:'继续写，画面会跟着变；按“生成”保存',
 empty:'还没有记录。生成一个梦，它会自动保存在这里，之后可以重新打开并拨动文字。记录只保存在这个浏览器里。',del:'删除这条记录',
     micErr:'无法使用语音输入，请直接输入文字',micErr2:'无法使用麦克风，请直接输入文字',noSound:'此设备不支持声音',
-    boot:'我梦见一朵巨大的向日葵，在海边的风里慢慢转动，月亮挂在天上，我伸手想碰它，它却越来越亮',micLang:'zh-CN',
+    micLang:'zh-CN',
     samplesList:[['海里飞翔','我在海里游着，忽然像鸟一样飞了起来，风很轻'],['夜晚的门','深夜的楼梯尽头有一扇发光的门，我一直在爬，星星很近'],['旧房子与猫','小时候的老房子，院子里有一只猫，我很想念那里'],['不停坠落','我一直在坠落，什么也抓不住，很害怕']]},
   en:{entryPrompt:'Choose how to enter',entryLogin:'Sign in with GitHub',entryGuest:'Continue as guest',
     githubSignInHelp:'Choose your GitHub account to open your cloud archive.',
@@ -34,12 +34,13 @@ empty:'还没有记录。生成一个梦，它会自动保存在这里，之后�
     tSave:'Save as image',exported:'Image saved',exportFail:'Could not create the image',viewSky:'Sky',viewList:'List',open:'Open',delShort:'Delete',skyHint:'Each nebula is a dream, shaped by its own picture. Drag to turn, scroll to move closer, tap a nebula to fly to it, tap again to enter.',skyBack:'Back',skyAria:n=>`Dream sky with ${n} dreams. Left and right arrow keys select, Enter opens. A list view is also available.`,liveHint:'Keep writing and the picture follows; press Draw to save it',
 empty:'Nothing here yet. Draw a dream and it is saved here automatically; reopen it later and push the words around. Records stay in this browser only.',del:'Delete this entry',
     micErr:'Voice input is not available, please type instead',micErr2:'The microphone is not available, please type instead',noSound:'Sound is not supported on this device',
-    boot:'I dreamed of a giant sunflower turning slowly in the sea wind, the moon hanging in the sky, and when I reached for it, it grew brighter and brighter',micLang:'en-US',
+    micLang:'en-US',
     samplesList:[['Flying over the sea','I was swimming in the sea when I suddenly rose into the air like a bird, the wind very light'],['A door at night','At the top of a long staircase at midnight there was a glowing door, and I kept climbing, the stars so close'],['Old house and a cat','The old house from my childhood, a cat in the yard, and how much I missed it'],['Endless falling','I kept falling and could not grab anything, and I was terrified']]}
 };
 STR.zh.skyEmpty='生成并保存梦境后会出现在这里。';
 STR.en.skyEmpty='Draw and save a dream to keep it here.';
 const tx=(k,...a)=>{const v=(STR[LANG]||STR.zh)[k];return typeof v==='function'?v(...a):v;};
+const defaultDreamText=()=>tx('samplesList')[1][1]; // A door at night
 const EMON={en:{calm:'Calm',joy:'Joy',fear:'Fear',sad:'Sad',strange:'Strange',nostalgia:'Nostalgic'}};
 const emoName=k=>LANG==='en'?(EMON.en[k]||k):(EMO[k]||EMO.calm).zh;
 const SCN={classroom:'classroom',hospital:'hospital',train:'train',plane:'plane',elevator:'lift',bed:'bed',ghost:'ghost',insect:'insects',elephant:'elephant',horse:'horse',tiger:'tiger',lion:'lion',deer:'deer',rabbit:'rabbit',bear:'bear',canine:'dog / wolf',beast:'beast',heart:'heart',clock:'clock',key:'key',boat:'boat',bridge:'bridge',tower:'tower',candle:'candle',umbrella:'umbrella',feather:'feather',crown:'crown',skull:'skull',hourglass:'hourglass',
