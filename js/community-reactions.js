@@ -4,7 +4,12 @@ Object.assign(STR.zh,{likePost:n=>'喜欢 '+n,unlikePost:n=>'已喜欢 '+n,dream
 Object.assign(STR.en,{likePost:n=>'Like '+n,unlikePost:n=>'Liked '+n,dreamReply:'I’ve dreamed this too',replyBadge:'Dream reply',replyText:'Describe a similar dream fragment',commentText:'Write a comment',commentHeading:n=>'Comments · '+n,sendComment:'Send comment',sendReply:'Send dream reply',normalComment:'Back to regular comment',engagementError:'The action failed. Try again.',recentComments:'Showing the 50 most recent comments.'});
 
 function communityFetch(path, options) {
-  return typeof classroomActive!=='undefined'&&classroomActive ? classroomCommunity(path,options) : fetch(path,options);
+  if(typeof classroomActive!=='undefined'&&classroomActive)return classroomCommunity(path,options);
+  // Serialize the first guest writes across tabs so they receive and reuse one guest cookie.
+  if(options?.method&&options.method!=='GET'&&!cloudUser&&navigator.locks){
+    return navigator.locks.request('dream-recorder-community-guest',{signal:options.signal},()=>fetch(path,options));
+  }
+  return fetch(path,options);
 }
 
 function drawCommunityCover(canvas,text,mood){

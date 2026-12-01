@@ -107,7 +107,7 @@ async function engagement(db, id, user) {
     'SELECT id,display_name AS displayName,body AS text,dream_reply AS dreamReply,created_at AS createdAt ' +
     'FROM community_comments WHERE post_id=? ORDER BY created_at DESC,id DESC LIMIT 50'
   ).bind(id).all();
-  return { likes, liked:Boolean(liked), commentCount, comments:results, canInteract:Boolean(user) };
+  return { likes, liked:Boolean(liked), commentCount, comments:results, canInteract:true };
 }
 
 async function changeEngagement(request, db, id, type, user, json) {
@@ -124,7 +124,8 @@ async function changeEngagement(request, db, id, type, user, json) {
     ).bind(crypto.randomUUID(),user.id,user.login||'',text.trim(),Number(dreamReply),Date.now(),id).run();
     if(!meta.changes)return json({error:'Post not found'},404);
   }
-  return json({ engagement:await engagement(db,id,user) },type==='comments'?201:200);
+  return json({ engagement:await engagement(db,id,user) },type==='comments'?201:200,
+    user.cookie?{'set-cookie':user.cookie}:{});
 }
 
 export async function handleCommunity(request, url, env, { json, session, guestCommunitySession, createGuestCommunitySession }) {
@@ -132,13 +133,14 @@ export async function handleCommunity(request, url, env, { json, session, guestC
   const { method } = request;
   const id = pathname.slice(collection.length + 1);
   const db = env.DB;
+  const viewer = async()=>await session(request,env)||await guestCommunitySession(request,env);
 
   if (pathname === collection && method === 'GET') {
     const activity=url.searchParams.get('activity');
     if(!activity)return listPosts(db,url,json);
     if(!['liked','commented'].includes(activity))return json({error:'Invalid activity'},400);
-    const user=await session(request,env);
-    return user?listPosts(db,url,json,null,user):json({error:'Sign in required'},401);
+    const user=await viewer();
+    return user?listPosts(db,url,json,null,user):json({posts:[],nextCursor:null});
   }
   if(pathname===collection+'/trends'&&method==='GET'){
     const {results}=await db.prepare('SELECT id,body AS text FROM community_posts WHERE created_at>=? ORDER BY created_at DESC,id DESC LIMIT 60')
@@ -150,7 +152,7 @@ export async function handleCommunity(request, url, env, { json, session, guestC
     if(!post)return json({error:'Post not found'},404);
     post.showText=Boolean(post.showText);
     post.showKeywords=Boolean(post.showKeywords);
-    return json({post,engagement:await engagement(db,id,await session(request,env))});
+    return json({post,engagement:await engagement(db,id,await viewer())});
   }
 
   const mine = pathname === collection + '/mine' && method === 'GET';
@@ -160,10 +162,13 @@ export async function handleCommunity(request, url, env, { json, session, guestC
   const interact = extra===undefined && idPattern.test(target) &&
     ((action==='like'&&(method==='PUT'||method==='DELETE'))||(action==='comments'&&method==='POST'));
   if (!mine && !publish && !withdraw && !interact) return json({ error: 'Not found' }, 404);
-  const user = await session(request, env);
   if (!mine && request.headers.get('origin') !== url.origin) return json({ error: 'Invalid origin' }, 403);
-  if(interact)return user ? changeEngagement(request,db,target,action,user,json) : json({ error: 'Sign in required' }, 401);
+  const user = await session(request, env);
   let owner = user || await guestCommunitySession(request, env);
+  if(interact){
+    owner ||= await createGuestCommunitySession(url,env);
+    return changeEngagement(request,db,target,action,owner,json);
+  }
   if (mine) {
     if (owner) return listPosts(db, url, json, owner);
     return json(url.searchParams.has('source') ? { post: null } : { posts: [], nextCursor: null });

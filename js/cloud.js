@@ -132,6 +132,8 @@ if(entryQuery.has('loginFailed')){
 renderSignIn(false);
 addEventListener('pageshow',event=>{if(event.persisted)signInContinue.disabled=false;});
 accountCheck.then(async me=>{
+  guestInteractionsAvailable=Boolean(me?.guestInteractions);
+  renderCommunityActivity();
   if(me?.guestPublishing){
     guestPublishingAvailable=true;
     renderArchive();

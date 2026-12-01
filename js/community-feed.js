@@ -31,6 +31,7 @@ const communitySearchPanel=$('#communitySearchPanel');
 const communityActivity=$('#communityActivity');
 let communityFeedRequest, communityFeedCursor = null, communityFeedScroll=0;
 let communityFilters={q:'',mood:'',order:'recent'},trendRequest;
+let guestInteractionsAvailable=false;
 
 function renderCommunityControls(){
   const mood=$('#communityMood'),order=$('#communityOrder');
@@ -45,7 +46,7 @@ function renderCommunityControls(){
 }
 
 function renderCommunityActivity(){
-  communityActivity.hidden=!canUseDisplayName();
+  communityActivity.hidden=!(canUseDisplayName()||guestInteractionsAvailable);
   for(const button of communityActivity.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.activity===(communityFilters.activity||'')));
 }
 
