@@ -196,3 +196,4 @@ Status: local handoff; not committed, pushed, merged or deployed. Based on main 
 - Explained the handoff to the Cloudflare community on the static GitHub Pages demo.
 - Set “A door at night” as the studio’s initial canvas in both languages.
 - Enabled anonymous guest publishing and withdrawal from the same browser on the Worker.
+- Restored the simulated community on GitHub Pages when the classroom shortcut is active.
