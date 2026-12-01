@@ -222,13 +222,17 @@ const communityCoverObserver=new IntersectionObserver(entries=>{
     if(!entry.isIntersecting)continue;
     const canvas=entry.target, post=communityCoverPosts.get(canvas);
     communityCoverObserver.unobserve(canvas);
-    if(post)drawCommunityCover(canvas,post.text,post.mood);
+    if(post?.archive){
+      ensureFont(post.text).then(()=>{
+        if(canvas.isConnected)drawArchiveFrame(canvas,exampleWords(post.text,EMO[post.mood]?post.mood:'calm',Infinity),fontPx/U);
+      });
+    }else if(post)drawCommunityCover(canvas,post.text,post.mood);
   }
 });
-function observeDreamCover(canvas,text,mood){
-  canvas.width=300;canvas.height=180;
+function observeDreamCover(canvas,text,mood,archive=false){
+  canvas.width=archive?480:300;canvas.height=archive?270:180;
   canvas.setAttribute('aria-hidden','true');
-  communityCoverPosts.set(canvas,{text,mood});
+  communityCoverPosts.set(canvas,{text,mood,archive});
   communityCoverObserver.observe(canvas);
 }
 function clearCommunityFeed(){

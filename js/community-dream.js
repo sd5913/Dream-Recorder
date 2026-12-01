@@ -146,6 +146,9 @@ function beginDreamRoute(route, isPrivate) {
   $('#privateDreamActions').hidden = true;
   $('#privateDreamEdit').hidden=true;
   $('#dreamKeywords').hidden=$('#dreamEditForm').hidden=true;
+  const keywords=$('#dreamKeywords');
+  if(isPrivate)communityDream.querySelector('.dream-detail-sidebar').prepend(keywords);
+  else $('#communityReactionActions').before(keywords);
   $('#communityReactions').hidden = true;
   $('#communityReactionActions').hidden=true;
   const back=$('#communityDreamBack');
@@ -213,7 +216,7 @@ async function openCommunityDream(id) {
     $('#communityDreamText').textContent = post.text;
     $('#communityDreamText').hidden=post.showText===false;
     $('#communityDreamBody').hidden=post.showText===false;
-    if(post.showText!==false)showDreamKeywords(post.text,EMO[post.mood]?post.mood:'calm');
+    if(post.showKeywords??(post.showText!==false))showDreamKeywords(post.text,EMO[post.mood]?post.mood:'calm');
     $('#communityDreamBodyTitle').dataset.i18n='aboutDream';
     $('#communityDreamBodyTitle').textContent=tx('aboutDream');
     communityDream.setAttribute('aria-labelledby', 'communityDreamTitle');
@@ -241,8 +244,9 @@ function renderPrivateDreamRoute(key) {
   }
   communityDreamTitle.textContent=archiveEntryTitle(entry);
   $('#communityDreamMood').textContent=emoName(entry.emo||'calm');
-  $('#communityDreamMeta').textContent=entry._preset?tx('samples'):
-    new Intl.DateTimeFormat(document.documentElement.lang,{dateStyle:'medium'}).format(entry.ts);
+  const date=new Date(Number.isFinite(entry.ts)?entry.ts:NaN);
+  $('#communityDreamMeta').textContent=entry._preset?tx('samples'):Number.isFinite(date.getTime())?
+    new Intl.DateTimeFormat(document.documentElement.lang,{dateStyle:'medium'}).format(date):tx('archiveUndated');
   $('#communityDreamText').textContent=entry.text;
   $('#communityDreamText').hidden=false;
   $('#communityDreamBodyTitle').dataset.i18n='dreamOriginal';
@@ -349,7 +353,8 @@ $('#dreamEditForm').onsubmit=event=>{
   const changes={title,text,emo,moodMode:selected?'manual':'auto'};
   if(text!==entry.text||emo!==entry.emo){
     changes.shape=exampleShape(text,emo);
-    changes.thumb='';
+    changes.thumb=snap(exampleWords(text,emo,Infinity));
+    changes.thumbVersion=2;
   }
   if(!updateArchiveEntry(entry,changes)){
     $('#dreamEditStatus').textContent=tx('saveFail');

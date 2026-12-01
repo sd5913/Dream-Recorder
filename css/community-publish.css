@@ -9,7 +9,7 @@
 .publish-dialog #publishStatus:empty {display:none}
 .publish-dialog form,.publish-dialog label {display:grid;gap:6px}
 .publish-dialog form {gap:14px}
-.publish-dialog input:not([type=checkbox]),.publish-dialog textarea {
+.publish-dialog input:not([type=checkbox]),.publish-dialog textarea,.publish-dialog select {
   box-sizing:border-box;width:100%;padding:9px 10px;border:1px solid var(--line);
   border-radius:8px;background:var(--bg);color:var(--fg);font:inherit
 }

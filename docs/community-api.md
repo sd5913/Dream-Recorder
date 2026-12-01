@@ -15,7 +15,7 @@ Use the same origin as the Cloudflare Worker. Public reads require no session. A
 | DELETE /api/community/<id>/like | Clear the signed-in account's like. Returns updated `engagement`. |
 | POST /api/community/<id>/comments | Add `{ text, dreamReply }` with a signed-in account. Returns the updated count and latest 50 comments. |
 
-The publishing request accepts optional `showText` (defaults to true for older clients). With it off the public feed excerpt is blank and the detail hides the standalone paragraph. The words remain public for drawing on the canvas. Comments may show the GitHub login. Apply `0003_community_engagement.sql` before deploying the Worker.
+The publishing request accepts optional `showText` and `showKeywords`. Turning off `showText` clears the feed excerpt and hides the separate description. `showKeywords` controls the recognised keywords below the artwork and follows `showText` when omitted. The words remain public for drawing on the canvas. Comments may show the GitHub login. Apply the D1 migrations before deploying the Worker.
 
 The feed accepts `q` (up to 100 characters), `mood`, and `order=recent|liked`. Search matches titles and public paragraphs shown with the artwork. Trend selection uses `ids`, a comma-separated list of up to 60 public post IDs. Keep the same filters when following a cursor. Like counts may change between pages.
 

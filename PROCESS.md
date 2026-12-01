@@ -197,3 +197,5 @@ Status: local handoff; not committed, pushed, merged or deployed. Based on main 
 - Set “A door at night” as the studio’s initial canvas in both languages.
 - Enabled anonymous guest publishing and withdrawal from the same browser on the Worker.
 - Restored the simulated community on GitHub Pages when the classroom shortcut is active.
+- Fit archive thumbnails from the settled artwork and put edit and publish actions on list cards and the selected sky entry.
+- Split the public description and keyword visibility controls and made the anonymous and nickname choices explicit.

@@ -13,6 +13,7 @@ function setup() {
   const database = new DatabaseSync(':memory:');
   database.exec(readFileSync(new URL('../migrations/0002_community_posts.sql', import.meta.url), 'utf8'));
   database.exec(readFileSync(new URL('../migrations/0003_community_engagement.sql', import.meta.url), 'utf8'));
+  database.exec(readFileSync(new URL('../migrations/0004_community_keywords.sql', import.meta.url), 'utf8'));
   const DB = { prepare(sql) {
     const statement = database.prepare(sql);
     return { bind(...args) {
@@ -52,6 +53,7 @@ test('only the explicit snapshot is public and only its owner can withdraw it', 
   assert.deepEqual(Object.keys(posts[0]).sort(), ['commentCount', 'createdAt', 'displayName', 'excerpt', 'id', 'likes', 'mood', 'thumbnail', 'title']);
   const detail = await (await request(path + '/' + post.id)).json();
   assert.equal(detail.post.text, dream.text);
+  assert.equal(detail.post.showKeywords,true);
   assert.equal(detail.post.sourceId, undefined);
   assert.equal(detail.post.ownerId, undefined);
   assert.equal(detail.post.privateField, undefined);
@@ -66,7 +68,7 @@ test('only the explicit snapshot is public and only its owner can withdraw it', 
 
 test('guests publish anonymously and only their browser can manage the post', async () => {
   const request = setup();
-  const draft = { method: 'POST', body: dream };
+  const draft = { method: 'POST', body: { ...dream, showText: false, showKeywords: true } };
   assert.equal((await request(path, { ...draft, from: 'https://other.example' })).status, 403);
   const created = await request(path, draft);
   assert.equal(created.status, 201);
@@ -76,7 +78,10 @@ test('guests publish anonymously and only their browser can manage the post', as
   const { post } = await created.json();
   const detail = path + '/' + post.id;
   assert.equal(post.displayName, '');
-  assert.equal((await (await request(detail)).json()).post.displayName, '');
+  const publicPost=(await (await request(detail)).json()).post;
+  assert.equal(publicPost.displayName, '');
+  assert.equal(publicPost.showText,false);
+  assert.equal(publicPost.showKeywords,true);
   assert.equal((await request(path, { ...draft, guestCookie })).status, 409);
   assert.equal((await (await request(path + '/mine?source=archive-1', { guestCookie })).json()).post.id, post.id);
   assert.equal((await (await request(path + '/mine?source=archive-1', { guestCookie, account: '101' })).json()).post, null);

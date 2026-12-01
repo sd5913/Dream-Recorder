@@ -88,7 +88,7 @@ Review and planning records: [pull requests](https://github.com/sd5913/Dream-Rec
 - Designed for phones and desktops. Voice input depends on browser SpeechRecognition support and microphone access.
 - Recognition is rule-based, not an AI interpretation of a dream. The 31 abstract-card meanings are team design conventions, not psychological diagnoses.
 - Storage is browser-local, capped at 24 entries, and not synced across devices. Private mode, clearing site data or storage restrictions can affect retention.
-- Old archive thumbnails are cached images; reopening an entry rebuilds its picture with the current shared colour and motion rules.
+- The archive displays a fitted still of the settled artwork. Older entries with cropped thumbnails are redrawn when their cards come into view.
 - Reduced-motion mode uses smaller, slower idle drift while suppressing larger entry effects and trembling.
 - Visual restoration was reconstructed from a reference and user feedback. It is not a recovered original implementation or a pixel-identical certification.
 - Actual external-person playtest feedback and final publication are still to be recorded.

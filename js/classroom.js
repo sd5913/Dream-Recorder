@@ -17,8 +17,8 @@ function seedClassroom(){
   }));
 }
 function classroomPublicPost(post){
-  const {id,title,text,excerpt,mood,thumbnail,createdAt,displayName,showText,likes,comments}=post;
-  return {id,title,text,excerpt,mood,thumbnail,createdAt,displayName,showText,likes,commentCount:comments.length};
+  const {id,title,text,excerpt,mood,thumbnail,createdAt,displayName,showText,showKeywords,likes,comments}=post;
+  return {id,title,text,excerpt,mood,thumbnail,createdAt,displayName,showText,showKeywords,likes,commentCount:comments.length};
 }
 async function classroomCommunity(path,options={}){
   if(options.signal?.aborted)throw options.signal.reason;

@@ -28,13 +28,13 @@ async function readJson(request, limit) {
 
 async function readPost(request) {
   const data = await readJson(request, 112000);
-  const { sourceId, title, text, displayName = '', mood, thumbnail = '', showText = true } = data ?? {};
+  const { sourceId, title, text, displayName = '', mood, thumbnail = '', showText = true, showKeywords = showText } = data ?? {};
   const valid = (value, max, required = true) =>
     typeof value === 'string' && value.length <= max && (!required || Boolean(value.trim()));
   if (!valid(sourceId, 128) || !valid(title, 100) || !valid(text, 10000) ||
       !valid(displayName, 40, false) || !moods.has(mood) ||
-      typeof showText !== 'boolean' || !valid(thumbnail, 64000, false) || (thumbnail && !jpegPattern.test(thumbnail))) return null;
-  return { sourceId, title: title.trim(), text: text.trim(), displayName: displayName.trim(), mood, thumbnail, showText };
+      typeof showText !== 'boolean' || typeof showKeywords !== 'boolean' || !valid(thumbnail, 64000, false) || (thumbnail && !jpegPattern.test(thumbnail))) return null;
+  return { sourceId, title: title.trim(), text: text.trim(), displayName: displayName.trim(), mood, thumbnail, showText, showKeywords };
 }
 
 async function listPosts(db, url, json, owner) {
@@ -134,9 +134,10 @@ export async function handleCommunity(request, url, env, { json, session, guestC
     return json({dreams:results});
   }
   if (idPattern.test(id) && method === 'GET') {
-    const post = await db.prepare('SELECT ' + feedColumns + ', body AS text, show_text AS showText FROM community_posts WHERE id = ?').bind(id).first();
+    const post = await db.prepare('SELECT ' + feedColumns + ', body AS text, show_text AS showText, COALESCE(show_keywords,show_text) AS showKeywords FROM community_posts WHERE id = ?').bind(id).first();
     if(!post)return json({error:'Post not found'},404);
     post.showText=Boolean(post.showText);
+    post.showKeywords=Boolean(post.showKeywords);
     return json({post,engagement:await engagement(db,id,await session(request,env))});
   }
 
@@ -166,14 +167,14 @@ export async function handleCommunity(request, url, env, { json, session, guestC
   if (!draft) return json({ error: 'Invalid post' }, 400);
   owner ||= await createGuestCommunitySession(url, env);
   const postId = crypto.randomUUID(), createdAt = Date.now();
-  const { sourceId, title, text, mood, thumbnail, showText } = draft;
+  const { sourceId, title, text, mood, thumbnail, showText, showKeywords } = draft;
   const displayName = user ? draft.displayName : '';
   const excerpt = showText ? Array.from(text.replace(/\s+/gu, ' ')).slice(0, 160).join('') : '';
   const { meta } = await db.prepare(
-    'INSERT INTO community_posts (id, owner_id, source_id, title, body, excerpt, display_name, mood, thumbnail, created_at, show_text) ' +
-    'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(owner_id, source_id) DO NOTHING'
-  ).bind(postId, owner.id, sourceId, title, text, excerpt, displayName, mood, thumbnail, createdAt, Number(showText)).run();
+    'INSERT INTO community_posts (id, owner_id, source_id, title, body, excerpt, display_name, mood, thumbnail, created_at, show_text, show_keywords) ' +
+    'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(owner_id, source_id) DO NOTHING'
+  ).bind(postId, owner.id, sourceId, title, text, excerpt, displayName, mood, thumbnail, createdAt, Number(showText), Number(showKeywords)).run();
   if (!meta.changes) return json({ error: 'Dream already published' }, 409);
-  return json({ post: { id: postId, sourceId, title, text, excerpt, displayName, mood, thumbnail, createdAt, showText } }, 201,
+  return json({ post: { id: postId, sourceId, title, text, excerpt, displayName, mood, thumbnail, createdAt, showText, showKeywords } }, 201,
     owner.cookie ? { 'set-cookie': owner.cookie } : {});
 }

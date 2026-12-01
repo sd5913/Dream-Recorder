@@ -189,7 +189,9 @@ function renderSkyInfo(){
   const text=document.createElement('p');text.className='sky-dream';text.textContent=n.a.text;
   const row=document.createElement('div');row.className='sky-actions';
   const button=(label,fn)=>{const b=document.createElement('button');b.className='tbtn';b.textContent=tx(label);b.onclick=fn;row.append(b);};
-  button('skyOpenDream',()=>enterSkyDream());button('skyDeselect',()=>{skySelected=-1;skyTarget=[0,0,0];skyTargetZoom=1;renderSkyInfo();});
+  button('skyOpenDream',()=>enterSkyDream());
+  addArchiveDreamActions(row,n.a);
+  button('skyDeselect',()=>{skySelected=-1;skyTarget=[0,0,0];skyTargetZoom=1;renderSkyInfo();});
   if(!n.a._preset)button('delShort',()=>{if(!removeArchiveEntry(n.a))return;renderArchive();rebuildSky();renderSkyInfo();});panel.append(meta,text,row);
 }
 function selectSky(i){

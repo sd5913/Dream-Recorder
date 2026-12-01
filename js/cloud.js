@@ -134,7 +134,8 @@ addEventListener('pageshow',event=>{if(event.persisted)signInContinue.disabled=f
 accountCheck.then(async me=>{
   if(me?.guestPublishing){
     guestPublishingAvailable=true;
-    updateCommunityPublishControls();
+    renderArchive();
+    if(!$('#arch').hidden&&skyView==='sky')renderSkyInfo();
     const route=location.hash.slice(1);
     if(entry.hidden&&route.startsWith('archive/')&&!route.endsWith('/edit')){
       activeDreamRoute='';
