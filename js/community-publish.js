@@ -295,4 +295,3 @@ function showPublishForm(dream, action, view) {
   publishBody.append(form);
   updateCover();
 }
-
