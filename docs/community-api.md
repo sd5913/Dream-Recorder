@@ -7,7 +7,7 @@ Use the same origin as the Cloudflare Worker. Public reads require no session. P
 | GET /api/community?cursor=… | Public feed with `posts` and `nextCursor`. |
 | GET /api/community/trends | Up to 60 public post IDs and their artwork words from the past seven days. The client counts recognised elements once per dream. |
 | GET /api/community/<id> | Public detail as `{ post, engagement }`. The post includes the words used to render the public canvas. |
-| GET /api/community/mine?cursor=… | The current author's posts, including each private `sourceId`. Returns an empty list without an author session. |
+| GET /api/community/mine?cursor=… | The current author's posts, including each private `sourceId` and the artwork words when the post has no thumbnail. Returns an empty list without an author session. |
 | GET /api/community/mine?source=… | The current author's publication for an archive entry as `{ post }`. `post` is null if absent. |
 | POST /api/community | Publish the approved snapshot; returns 201 with `{ post }`. An already-published source returns 409. |
 | DELETE /api/community/<id> | Withdraw as author; returns `{ withdrawn: true }`. Unknown or other-author IDs return 404. |

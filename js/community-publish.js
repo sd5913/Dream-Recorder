@@ -5,23 +5,11 @@ const publishBody = $('#publishBody');
 const publishStatus = $('#publishStatus');
 const publishWords = (zh, en) => LANG === 'en' ? en : zh;
 const publishLabel = () => publishWords('发布到社区', 'Publish to community');
-const myPostsLabel = () => publishWords('我的发布', 'My posts');
 const withdrawLabel = () => publishWords('撤回', 'Withdraw');
 const publishKnown = new Map();
 let publishView = 0;
 let guestPublishingAvailable = false;
 
-const myPostsButton = document.createElement('button');
-myPostsButton.type = 'button';
-myPostsButton.className = 'tbtn';
-myPostsButton.hidden = true;
-$('#archClose').before(myPostsButton);
-myPostsButton.onclick = openMyCommunityPosts;
-
-function updateCommunityPublishControls() {
-  myPostsButton.hidden = !canPublishDream();
-  myPostsButton.textContent = myPostsLabel();
-}
 function canUseDisplayName(){
   return (typeof classroomActive!=='undefined'&&classroomActive)||(typeof cloudUser!=='undefined'&&Boolean(cloudUser));
 }
@@ -110,26 +98,24 @@ function makePostLink(post) {
   return link;
 }
 
-function makeWithdrawButton(post, view, onDone) {
+function makeWithdrawButton(post, onDone, onFailure) {
   return makePublishButton(withdrawLabel(), async event => {
     if (!confirm(publishWords('撤回后，社区里的这篇梦境将不再公开。继续？', 'Withdraw this dream from the community?'))) return;
     const button = event.currentTarget;
     button.disabled = true;
     try {
       await publishRequest('/' + encodeURIComponent(post.id), { method: 'DELETE' });
-      clearCommunityFeed();
-      publishKnown.delete(post.sourceId);
-      if (publishViewActive(view)) onDone();
     } catch (error) {
-      if (!publishViewActive(view)) return;
-      if (error.status === 404) {
-        publishKnown.delete(post.sourceId);
-        onDone();
+      if (error.status !== 404) {
+        onFailure(error);
+        button.disabled = false;
         return;
       }
-      publishFailure(error);
-      button.disabled = false;
     }
+    clearCommunityFeed();
+    publishKnown.delete(post.sourceId);
+    invalidatePublishedArchive();
+    onDone?.();
   });
 }
 
@@ -156,7 +142,9 @@ async function openCommunityPublish(dream, action) {
 
 function showPublishedDream(post, dream, action, view) {
   $('#publishTitle').textContent = publishWords('已发布', 'Published');
-  const withdraw = makeWithdrawButton(post, view, () => openCommunityPublish(dream, action));
+  const withdraw = makeWithdrawButton(post,()=>{
+    if(publishViewActive(view))openCommunityPublish(dream,action);
+  },error=>{if(publishViewActive(view))publishFailure(error);});
   publishBody.replaceChildren(makePostLink(post), withdraw);
 }
 
@@ -294,6 +282,7 @@ function showPublishForm(dream, action, view) {
       });
       publishKnown.set(dream.id, post.id);
       clearCommunityFeed();
+      invalidatePublishedArchive();
       action.textContent = publishWords('已发布 · 管理', 'Published · Manage');
       if (publishViewActive(view)) showPublishedDream(post, dream, action, view);
     } catch (error) {
@@ -307,43 +296,3 @@ function showPublishForm(dream, action, view) {
   updateCover();
 }
 
-function openMyCommunityPosts() {
-  const view = beginPublishView(myPostsLabel());
-  const list = document.createElement('ul');
-  const more = makePublishButton(publishWords('加载更多', 'Load more'), () => load(cursor));
-  let cursor = null;
-  more.hidden = true;
-  publishBody.append(list, more);
-
-  async function load(next) {
-    more.disabled = true;
-    publishStatus.textContent = '';
-    try {
-      const { posts, nextCursor } = await publishRequest('/mine' + (next ? '?cursor=' + encodeURIComponent(next) : ''));
-      if (!publishViewActive(view)) return;
-      cursor = nextCursor;
-      for (const post of posts) {
-        publishKnown.set(post.sourceId, post.id);
-        const row = document.createElement('li');
-        row.append(makePostLink(post), makeWithdrawButton(post, view, () => {
-          row.remove();
-          renderArchive();
-          if (!list.childElementCount && !cursor) publishStatus.textContent = publishWords('你还没有发布梦境。', 'You have no published dreams.');
-        }));
-        list.append(row);
-      }
-      more.hidden = !cursor;
-      more.textContent = publishWords('加载更多', 'Load more');
-      if (!list.childElementCount) publishStatus.textContent = publishWords('你还没有发布梦境。', 'You have no published dreams.');
-    } catch (error) {
-      if (!publishViewActive(view)) return;
-      publishFailure(error);
-      more.hidden = false;
-      more.textContent = publishWords('重试', 'Retry');
-    } finally {
-      more.disabled = false;
-      if (publishViewActive(view)) publishBody.removeAttribute('aria-busy');
-    }
-  }
-  load(null);
-}

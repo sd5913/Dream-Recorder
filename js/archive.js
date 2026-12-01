@@ -1,7 +1,7 @@
 'use strict';
 /* ---------- archive ---------- */
 const KEY='dream-recorder-v1',LEGACY_KEY='dream-recorder-demo-v1';let archive=[],legacyArchive=[],archiveExamples=[];
-let archiveListFilter='all';
+let archiveListFilter='all',archivePublishedRoute='',publishedArchive;
 try{const a=JSON.parse(localStorage.getItem(KEY)||'[]');archive=Array.isArray(a)?a.filter(a=>a&&typeof a.text==='string'&&a.text.trim()).slice(0,24):[];}catch(e){archive=[];}
 try{const a=JSON.parse(localStorage.getItem(LEGACY_KEY)||'[]');legacyArchive=Array.isArray(a)?a.filter(a=>a&&typeof a.text==='string'&&a.text.trim()):[];}catch(e){}
 function archiveEntries(){
@@ -80,21 +80,38 @@ function updateArchiveEntry(entry,changes){
 }
 function renderArchive(){
   const entries=archiveEntries();$('#archN').textContent=entries.length;
-  if(typeof updateCommunityPublishControls==='function')updateCommunityPublishControls();
+  const filters=$('#archiveFilters');
+  const publishedButton=filters.querySelector('[data-filter="published"]');
+  publishedButton.hidden=!canPublishDream();
+  if(publishedButton.hidden&&archiveListFilter==='published')archiveListFilter='all';
+  for(const button of filters.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.filter===archiveListFilter));
   const g=$('#grid');
   if(typeof drawCommunityCover==='function'){
     for(const canvas of g.querySelectorAll('canvas'))communityCoverObserver.unobserve(canvas);
   }
   g.textContent='';
-  const visibleEntries=archiveListFilter==='mine'?entries.filter(entry=>!entry._preset):entries;
-  if(!visibleEntries.length){const d=document.createElement('p');d.className='empty';d.textContent=tx(archiveListFilter==='mine'?'noPersonalDreams':'empty');g.append(d);}
   const dateFormat=new Intl.DateTimeFormat(document.documentElement.lang,{dateStyle:'medium'});
-  visibleEntries.forEach(a=>{
+  if(archiveListFilter==='published')renderPublishedArchive(g,dateFormat);
+  else{
+    const visibleEntries=archiveListFilter==='mine'?entries.filter(entry=>!entry._preset):entries;
+    if(!visibleEntries.length)archiveMessage(g,archiveListFilter==='mine'?'noPersonalDreams':'empty');
+    for(const entry of visibleEntries)g.append(makeArchiveCard(entry,dateFormat));
+  }
+  if(typeof renderSampleChoices==='function')renderSampleChoices();
+}
+function archiveMessage(grid,label){
+  const status=document.createElement('p');status.className='empty';status.setAttribute('role','status');status.textContent=tx(label);grid.append(status);
+}
+function makeArchiveCard(a,dateFormat,published=false){
     const w=document.createElement('article');w.className='archive-card';
-    const b=document.createElement('a');b.className='archive-card-open';b.href='#archive/'+encodeURIComponent(a.id);
+    const route=(published?'community/':'archive/')+encodeURIComponent(a.id);
+    const b=document.createElement('a');b.className='archive-card-open';b.href='#'+route;
+    if(published)b.addEventListener('click',event=>{
+      if(!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey)archivePublishedRoute=route;
+    });
     const art=document.createElement('span');art.className='archive-card-art';
     if(a.thumbVersion===2&&a.thumb){const im=document.createElement('img');im.src=a.thumb;im.alt='';im.loading='lazy';art.append(im);}
-    else if(typeof observeDreamCover==='function'){
+    else if(a.text&&typeof observeDreamCover==='function'){
       const canvas=document.createElement('canvas');observeDreamCover(canvas,a.text,a.emo,true);art.append(canvas);
     }
     const body=document.createElement('span');body.className='archive-card-body';
@@ -109,16 +126,56 @@ function renderArchive(){
     const title=document.createElement('strong');title.className='card-title';title.textContent=archiveEntryTitle(a);
     body.append(title,m);
     b.append(art,body);
-    const x=document.createElement('button');x.className='del';x.textContent='×';x.setAttribute('aria-label',tx('del'));
-    x.onclick=()=>{if(removeArchiveEntry(a))renderArchive();};
     w.append(b);
     if(!a._preset){
       const actions=document.createElement('div');actions.className='archive-card-actions';
-      addArchiveDreamActions(actions,a);
-      actions.append(x);w.append(actions);
+      if(published)actions.append(makeWithdrawButton(a,null,()=>toast(tx('archiveWithdrawError'))));
+      else{
+        addArchiveDreamActions(actions,a);
+        const x=document.createElement('button');x.type='button';x.className='del';x.textContent='×';x.setAttribute('aria-label',tx('del'));
+        x.onclick=()=>{if(removeArchiveEntry(a))renderArchive();};
+        actions.append(x);
+      }
+      w.append(actions);
     }
-    g.append(w);});
-  if(typeof renderSampleChoices==='function')renderSampleChoices();
+    return w;
+}
+function invalidatePublishedArchive(){
+  publishedArchive=null;
+  if(archiveListFilter==='published')renderArchive();
+}
+function renderPublishedArchive(grid,dateFormat){
+  const scope=classroomActive?'classroom':cloudUser?'account:'+cloudUser.id:'guest';
+  if(publishedArchive?.scope!==scope)publishedArchive={scope,posts:[],cursor:null,status:'idle'};
+  const state=publishedArchive;
+  for(const post of state.posts){
+    grid.append(makeArchiveCard({...post,ts:post.createdAt,emo:post.mood,thumb:post.thumbnail,thumbVersion:2,text:post.text||post.excerpt||''},dateFormat,true));
+  }
+  if(state.status==='idle')loadPublishedArchive(state);
+  if(state.status==='loading')archiveMessage(grid,'archivePublishedLoading');
+  if(state.status==='error')archiveMessage(grid,'archivePublishedError');
+  if(state.status==='ready'&&!state.posts.length)archiveMessage(grid,'archivePublishedEmpty');
+  if(state.status==='error'||state.status==='ready'&&state.cursor){
+    const more=document.createElement('button');more.type='button';more.className='tbtn archive-published-more';
+    more.textContent=tx(state.status==='error'?'communityRetry':'communityMore');
+    more.onclick=()=>{more.disabled=true;loadPublishedArchive(state);};
+    grid.append(more);
+  }
+}
+async function loadPublishedArchive(state){
+  if(state.status==='loading')return;
+  state.status='loading';
+  try{
+    const query=state.cursor?'?cursor='+encodeURIComponent(state.cursor):'';
+    const {posts,nextCursor}=await publishRequest('/mine'+query);
+    if(publishedArchive!==state)return;
+    for(const post of posts){
+      state.posts.push(post);
+      publishKnown.set(post.sourceId,post.id);
+    }
+    state.cursor=nextCursor;state.status='ready';
+  }catch{state.status='error';}
+  if(publishedArchive===state&&archiveListFilter==='published')renderArchive();
 }
 function openArchive(){$('#arch').hidden=false;setSkyView(skyView);}
 function closeArchive(){$('#arch').hidden=true;stopSky();}

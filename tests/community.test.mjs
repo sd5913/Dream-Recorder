@@ -53,6 +53,9 @@ test('only the explicit snapshot is public and only its owner can withdraw it', 
   const { posts } = await (await request(path)).json();
   assert.deepEqual(Object.keys(posts[0]).sort(), ['commentCount', 'createdAt', 'displayName', 'excerpt', 'id', 'likes', 'mood', 'thumbnail', 'title']);
   const detail = await (await request(path + '/' + post.id)).json();
+  const ownerList=await (await request(path+'/mine',{account:'101'})).json();
+  assert.equal(ownerList.posts[0].text,dream.text);
+  assert.equal(ownerList.posts[0].sourceId,dream.sourceId);
   assert.equal(detail.post.text, dream.text);
   assert.equal(detail.post.showKeywords,true);
   assert.equal(detail.post.sourceId, undefined);

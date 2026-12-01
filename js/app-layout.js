@@ -8,6 +8,8 @@ Object.assign(STR.zh,{studioHeading:'把梦写成一幅画',brandSubtitle:'梦�
 Object.assign(STR.en,{studioHeading:'Turn your dream into a picture',brandSubtitle:'Dream journal',touchArtHint:'Drag to stir the words',voiceShort:'Voice',studioBoot:'Example canvas',studioLive:'Live preview',archiveIntro:'Revisit your dreams or choose one to share.',communityHeading:'Dream community',communityIntro:'Open a dream and stir its words.',aboutDream:'About this dream',dreamOriginal:'Dream text',soundOffLabel:'Off',soundOnLabel:'On',touchSoundHint:'Sound plays when you touch the words on a canvas.'});
 Object.assign(STR.zh,{archiveFilterLabel:'筛选档案',archiveAll:'全部',archiveMine:'我的记录',noPersonalDreams:'你还没有保存梦境。'});
 Object.assign(STR.en,{archiveFilterLabel:'Filter your archive',archiveAll:'All',archiveMine:'My entries',noPersonalDreams:'You haven’t saved a dream yet.'});
+Object.assign(STR.zh,{archivePublished:'我的发布',backPublished:'返回我的发布',archivePublishedEmpty:'你还没有发布梦境。',archivePublishedLoading:'正在读取我的发布…',archivePublishedError:'暂时无法读取我的发布。',archiveWithdrawError:'撤回失败，请重试。'});
+Object.assign(STR.en,{archivePublished:'My posts',backPublished:'Back to my posts',archivePublishedEmpty:'You haven’t published any dreams yet.',archivePublishedLoading:'Loading your posts…',archivePublishedError:'Your posts are temporarily unavailable.',archiveWithdrawError:'Could not withdraw the post. Please try again.'});
 Object.assign(STR.zh,{soundVolume:'总音量',ambientVolume:'氛围音乐',touchSoundHint:'柔和的情绪音乐配合触碰时的拨弦。'});
 Object.assign(STR.en,{soundVolume:'Master volume',ambientVolume:'Ambience',touchSoundHint:'Soft mood music with plucked notes when you touch the words.'});
 Object.assign(STR.zh,{studioSoundOn:'声音开',studioSoundOff:'声音关'});
@@ -41,15 +43,16 @@ archiveDefault.onchange=()=>{
 };
 $('#archiveFilters').onclick=event=>{
   const button=event.target.closest('button[data-filter]');
-  if(!button)return;
+  if(!button||button.dataset.filter===archiveListFilter)return;
   archiveListFilter=button.dataset.filter;
-  for(const option of $('#archiveFilters').querySelectorAll('button'))option.setAttribute('aria-pressed',String(option===button));
-  renderArchive();
+  if(archiveListFilter==='published')invalidatePublishedArchive();else renderArchive();
+  $('#grid').scrollTop=0;
 };
 
 let archiveScroll=0, appSection='', resumeSky=false, studioSized=false;
 function renderAppRoute(){
   const route=location.hash.slice(1);
+  if(archivePublishedRoute!==route)archivePublishedRoute='';
   const section=route.startsWith('archive')?'archive':route.startsWith('community')?'community':'create';
   const frontPublic=section==='community'&&!$('#entry').hidden;
   document.body.classList.toggle('public-route',frontPublic);
