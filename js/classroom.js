@@ -17,8 +17,8 @@ function seedClassroom(){
   }));
 }
 function classroomPublicPost(post){
-  const {id,title,text,excerpt,mood,thumbnail,createdAt,displayName,showText,showKeywords,likes,comments}=post;
-  return {id,title,text,excerpt,mood,thumbnail,createdAt,displayName,showText,showKeywords,likes,commentCount:comments.length};
+  const {id,title,text,caption,excerpt,mood,thumbnail,createdAt,displayName,showText,showKeywords,likes,comments}=post;
+  return {id,title,text,caption,excerpt,mood,thumbnail,createdAt,displayName,showText,showKeywords,likes,commentCount:comments.length};
 }
 async function classroomCommunity(path,options={}){
   if(options.signal?.aborted)throw options.signal.reason;
@@ -30,9 +30,11 @@ async function classroomCommunity(path,options={}){
   if(!id&&method==='GET'){
     const q=(url.searchParams.get('q')||'').toLowerCase(),mood=url.searchParams.get('mood');
     const selection=url.searchParams.get('ids'),ids=selection?new Set(selection.split(',')):null;
+    const activity=url.searchParams.get('activity');
     const posts=classroomPosts.filter(post=>(!mood||mood===post.mood)&&
       (!ids||ids.has(post.id))&&
-      (!q||post.title.toLowerCase().includes(q)||(post.showText&&post.text.toLowerCase().includes(q))));
+      (!activity||(activity==='liked'?post.liked:post.comments.some(comment=>comment.id.startsWith('mine:'))))&&
+      (!q||post.title.toLowerCase().includes(q)||post.caption?.toLowerCase().includes(q)||(post.showText&&post.text.toLowerCase().includes(q))));
     if(url.searchParams.get('order')==='liked')posts.sort((a,b)=>b.likes-a.likes||b.createdAt-a.createdAt);
     return json({posts:posts.map(classroomPublicPost),nextCursor:null});
   }
@@ -57,7 +59,7 @@ async function classroomCommunity(path,options={}){
   }
   if(action==='comments'&&method==='POST'){
     const draft=JSON.parse(options.body);
-    post.comments.unshift({...draft,id:crypto.randomUUID(),displayName:publishWords('演示者','Presenter'),createdAt:Date.now()});
+    post.comments.unshift({...draft,id:'mine:'+crypto.randomUUID(),displayName:publishWords('演示者','Presenter'),createdAt:Date.now()});
     return json({engagement:engagement()},201);
   }
   if(method==='DELETE'&&post.sourceId){
@@ -70,7 +72,7 @@ addEventListener('keydown',event=>{
   if(event.code!=='KeyD'||!event.altKey||!event.shiftKey||event.ctrlKey||event.metaKey||event.repeat)return;
   if(!$('#entry').hidden)return;
   event.preventDefault();
-  flushSave();
+  clearSavedDream();
   clearTimeout(liveT);
   token++;
   if(!classroomActive){

@@ -29,7 +29,7 @@ Use a modern browser. The app is a static HTML/CSS/JavaScript project with Canva
 
 ## Archive
 
-User submissions are saved after the picture settles, or earlier when another dream or the archive is opened. Records stay in the same browser and origin: new entries use `dream-recorder-v1`. Existing records from the earlier `dream-recorder-demo-v1` key remain visible in the same archive without rewriting either store. Up to 24 new personal entries are retained, alongside existing legacy entries and the original examples.
+Saving a dream stores its settled composition immediately and offers links to the private detail and the community publishing form. Records stay in the same browser and origin: new entries use `dream-recorder-v1`. Existing records from the earlier `dream-recorder-demo-v1` key remain visible in the same archive without rewriting either store. Up to 24 new personal entries are retained, alongside existing legacy entries and the original examples.
 
 - **Sky:** drag to orbit, use the wheel to move nearer/farther, select a nebula to fly to it, then select it again or press **Open / 打开**.
 - The scene uses 3D positions, particle depth and camera perspective, rendered through Canvas 2D. Each dream silhouette faces the viewer while its position changes with the camera.
@@ -152,7 +152,7 @@ Create, My dreams and Community are available from the main navigation. The crea
 
 The community is served by the Worker. Guests can browse and publish anonymously. To withdraw a guest post, open **My posts** as a guest in the same browser with the community cookie still present. Signed-in authors can publish anonymously or enter a display name. Likes and comments require a GitHub session. The publishing form generates a cover from the approved public text. The classroom mode uses simulated data in memory and can be used without credentials.
 
-Community search matches public titles and visible paragraphs. Open the search field to see the seven-day ranking, which uses the original keyword matcher and counts an element at most once per dream across the 60 most recent public works in that window. Select an element to see those matching works.
+The publishing form keeps a public copy of the dream text, an optional note to readers and an independent mood. Its artwork and keyword preview update as the public copy changes. Signed-in readers can revisit liked and commented-on posts from the community feed. Community search matches public titles, notes and visible descriptions. Open the search field to see the seven-day ranking, which uses the original keyword matcher and counts an element at most once per dream across the 60 most recent public works in that window. Select an element to see those matching works.
 
 Dream sound is off by default. When enabled, artwork has a continuous backing track made from lightly overlapping notes based on the existing mood chords. Touching a word on the creation canvas or in a private or public dream adds a short synthesised plucked-string note. The Ambience slider can reduce or mute the backing independently. Audio stops when no artwork is open.
 

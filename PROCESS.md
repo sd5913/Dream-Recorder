@@ -199,3 +199,6 @@ Status: local handoff; not committed, pushed, merged or deployed. Based on main 
 - Restored the simulated community on GitHub Pages when the classroom shortcut is active.
 - Fit archive thumbnails from the settled artwork and put edit and publish actions on list cards and the selected sky entry.
 - Split the public description and keyword visibility controls and made the anonymous and nickname choices explicit.
+- Added immediate post-save links to the archive detail and its shared publishing form, with a private detail actions panel.
+- Added a public note, mood control and live artwork preview to the publishing form.
+- Grouped post reactions with comments and added signed-in and classroom liked and commented lists.

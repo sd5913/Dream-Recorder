@@ -28,16 +28,16 @@ async function readJson(request, limit) {
 
 async function readPost(request) {
   const data = await readJson(request, 112000);
-  const { sourceId, title, text, displayName = '', mood, thumbnail = '', showText = true, showKeywords = showText } = data ?? {};
+  const { sourceId, title, text, caption = '', displayName = '', mood, thumbnail = '', showText = true, showKeywords = showText } = data ?? {};
   const valid = (value, max, required = true) =>
     typeof value === 'string' && value.length <= max && (!required || Boolean(value.trim()));
   if (!valid(sourceId, 128) || !valid(title, 100) || !valid(text, 10000) ||
-      !valid(displayName, 40, false) || !moods.has(mood) ||
+      !valid(caption, 1000, false) || !valid(displayName, 40, false) || !moods.has(mood) ||
       typeof showText !== 'boolean' || typeof showKeywords !== 'boolean' || !valid(thumbnail, 64000, false) || (thumbnail && !jpegPattern.test(thumbnail))) return null;
-  return { sourceId, title: title.trim(), text: text.trim(), displayName: displayName.trim(), mood, thumbnail, showText, showKeywords };
+  return { sourceId, title: title.trim(), text: text.trim(), caption: caption.trim(), displayName: displayName.trim(), mood, thumbnail, showText, showKeywords };
 }
 
-async function listPosts(db, url, json, owner) {
+async function listPosts(db, url, json, owner, activityUser) {
   const filters = [], values = [];
   const order=url.searchParams.get('order')||'recent';
   const popular=!owner&&order==='liked';
@@ -45,8 +45,14 @@ async function listPosts(db, url, json, owner) {
     const term=(url.searchParams.get('q')||'').trim(),mood=url.searchParams.get('mood');
     if(term.length>100||(mood&&!moods.has(mood))||!['recent','liked'].includes(order))return json({error:'Invalid filter'},400);
     if(term){
-      filters.push('(instr(lower(title),lower(?))>0 OR instr(lower(CASE WHEN show_text=1 THEN body ELSE \'\' END),lower(?))>0)');
-      values.push(term,term);
+      filters.push('(instr(lower(title),lower(?))>0 OR instr(lower(caption),lower(?))>0 OR instr(lower(CASE WHEN show_text=1 THEN body ELSE \'\' END),lower(?))>0)');
+      values.push(term,term,term);
+    }
+    const activity=url.searchParams.get('activity');
+    if(activity){
+      const table=activity==='liked'?'community_likes':'community_comments';
+      filters.push(`id IN (SELECT post_id FROM ${table} WHERE user_id=?)`);
+      values.push(activityUser.id);
     }
     if(mood){filters.push('mood=?');values.push(mood);}
     const selection=url.searchParams.get('ids');
@@ -127,14 +133,20 @@ export async function handleCommunity(request, url, env, { json, session, guestC
   const id = pathname.slice(collection.length + 1);
   const db = env.DB;
 
-  if (pathname === collection && method === 'GET') return listPosts(db, url, json);
+  if (pathname === collection && method === 'GET') {
+    const activity=url.searchParams.get('activity');
+    if(!activity)return listPosts(db,url,json);
+    if(!['liked','commented'].includes(activity))return json({error:'Invalid activity'},400);
+    const user=await session(request,env);
+    return user?listPosts(db,url,json,null,user):json({error:'Sign in required'},401);
+  }
   if(pathname===collection+'/trends'&&method==='GET'){
     const {results}=await db.prepare('SELECT id,body AS text FROM community_posts WHERE created_at>=? ORDER BY created_at DESC,id DESC LIMIT 60')
       .bind(Date.now()-7*86400000).all();
     return json({dreams:results});
   }
   if (idPattern.test(id) && method === 'GET') {
-    const post = await db.prepare('SELECT ' + feedColumns + ', body AS text, show_text AS showText, COALESCE(show_keywords,show_text) AS showKeywords FROM community_posts WHERE id = ?').bind(id).first();
+    const post = await db.prepare('SELECT ' + feedColumns + ', body AS text, caption, show_text AS showText, COALESCE(show_keywords,show_text) AS showKeywords FROM community_posts WHERE id = ?').bind(id).first();
     if(!post)return json({error:'Post not found'},404);
     post.showText=Boolean(post.showText);
     post.showKeywords=Boolean(post.showKeywords);
@@ -167,14 +179,14 @@ export async function handleCommunity(request, url, env, { json, session, guestC
   if (!draft) return json({ error: 'Invalid post' }, 400);
   owner ||= await createGuestCommunitySession(url, env);
   const postId = crypto.randomUUID(), createdAt = Date.now();
-  const { sourceId, title, text, mood, thumbnail, showText, showKeywords } = draft;
+  const { sourceId, title, text, caption, mood, thumbnail, showText, showKeywords } = draft;
   const displayName = user ? draft.displayName : '';
   const excerpt = showText ? Array.from(text.replace(/\s+/gu, ' ')).slice(0, 160).join('') : '';
   const { meta } = await db.prepare(
-    'INSERT INTO community_posts (id, owner_id, source_id, title, body, excerpt, display_name, mood, thumbnail, created_at, show_text, show_keywords) ' +
-    'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(owner_id, source_id) DO NOTHING'
-  ).bind(postId, owner.id, sourceId, title, text, excerpt, displayName, mood, thumbnail, createdAt, Number(showText), Number(showKeywords)).run();
+    'INSERT INTO community_posts (id, owner_id, source_id, title, body, caption, excerpt, display_name, mood, thumbnail, created_at, show_text, show_keywords) ' +
+    'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(owner_id, source_id) DO NOTHING'
+  ).bind(postId, owner.id, sourceId, title, text, caption, excerpt, displayName, mood, thumbnail, createdAt, Number(showText), Number(showKeywords)).run();
   if (!meta.changes) return json({ error: 'Dream already published' }, 409);
-  return json({ post: { id: postId, sourceId, title, text, excerpt, displayName, mood, thumbnail, createdAt, showText, showKeywords } }, 201,
+  return json({ post: { id: postId, sourceId, title, text, caption, excerpt, displayName, mood, thumbnail, createdAt, showText, showKeywords } }, 201,
     owner.cookie ? { 'set-cookie': owner.cookie } : {});
 }

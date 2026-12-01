@@ -18,6 +18,8 @@ Object.assign(STR.zh,{elementSearchLabel:name=>'近 7 天梦境元素 · '+name,
 Object.assign(STR.en,{elementSearchLabel:name=>'Dream element · '+name+' · last 7 days',clearElementFilter:'Clear filter'});
 Object.assign(STR.zh,{communityOnWorker:'这个演示页提供创作和本机档案。浏览公开帖子或发布梦境，请打开正式社区。'});
 Object.assign(STR.en,{communityOnWorker:'This demo supports creation and a local archive. Open the hosted community to browse public posts or share a dream.'});
+Object.assign(STR.zh,{communityActivityLabel:'社区记录',communityAll:'全部',communityLiked:'喜欢的',communityCommented:'评论过的',communityNoLikes:'你还没有喜欢过帖子。',communityNoComments:'你还没有评论过帖子。'});
+Object.assign(STR.en,{communityActivityLabel:'Community activity',communityAll:'All',communityLiked:'Liked',communityCommented:'Commented on',communityNoLikes:'You haven’t liked any posts yet.',communityNoComments:'You haven’t commented on any posts yet.'});
 
 const communityFeed = $('#communityFeed');
 const communityFeedList = $('#communityFeedList');
@@ -26,6 +28,7 @@ const communityFeedMore = $('#communityFeedMore');
 const communityFeedHosted = $('#communityFeedHosted');
 const communitySearch=$('#communitySearch'), communityQuery=$('#communityQuery');
 const communitySearchPanel=$('#communitySearchPanel');
+const communityActivity=$('#communityActivity');
 let communityFeedRequest, communityFeedCursor = null, communityFeedScroll=0;
 let communityFilters={q:'',mood:'',order:'recent'},trendRequest;
 
@@ -38,7 +41,22 @@ function renderCommunityControls(){
     communityQuery.value=communityFilters.q=sceneName(communityFilters.element.name);
   }
   renderCommunityElementFilter();
+  renderCommunityActivity();
 }
+
+function renderCommunityActivity(){
+  communityActivity.hidden=!canUseDisplayName();
+  for(const button of communityActivity.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.activity===(communityFilters.activity||'')));
+}
+
+communityActivity.onclick=event=>{
+  const button=event.target.closest('button[data-activity]');
+  if(!button||button.getAttribute('aria-pressed')==='true')return;
+  communityFilters.activity=button.dataset.activity;
+  communityFilters.q='';communityFilters.element=null;communityFilters.mood='';
+  communityQuery.value='';
+  renderCommunityControls();closeCommunitySearch();clearCommunityFeed();loadCommunityFeed(null);
+};
 
 function renderCommunityElementFilter(){
   const element=communityFilters.element;
@@ -49,7 +67,7 @@ function renderCommunityElementFilter(){
 function applyCommunityFilters(element){
   const q=communityQuery.value.trim();
   const selected=element||(q===communityFilters.q?communityFilters.element:null);
-  communityFilters={q,mood:$('#communityMood').value,order:$('#communityOrder').value,element:selected};
+  communityFilters={...communityFilters,q,mood:$('#communityMood').value,order:$('#communityOrder').value,element:selected};
   renderCommunityElementFilter();
   clearCommunityFeed();
   loadCommunityFeed(null);
@@ -190,11 +208,12 @@ async function loadCommunityFeed(cursor) {
   communityFeedHosted.hidden = true;
   communityFeedMessage('communityLoading');
   try {
-    const {q,mood,order,element}=communityFilters;
+    const {q,mood,order,element,activity}=communityFilters;
     const params=new URLSearchParams({mood,order});
     if(element)params.set('ids',[...element.ids].join(','));
     else if(q)params.set('q',q);
     if(cursor)params.set('cursor',cursor);
+    if(activity)params.set('activity',activity);
     const response = await communityFetch('/api/community?' + params, {
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(8000)])
     });
@@ -204,7 +223,8 @@ async function loadCommunityFeed(cursor) {
     const seen=new Set([...communityFeedList.querySelectorAll('a')].map(link=>link.hash));
     for(const post of posts)if(!seen.has('#community/'+encodeURIComponent(post.id)))communityFeedList.append(communityFeedCard(post));
     communityFeedCursor = nextCursor;
-    communityFeedMessage(communityFeedList.childElementCount?'':communityFilters.q||communityFilters.mood?'noSearchResults':'communityEmpty');
+    const empty=q||mood||element?'noSearchResults':activity==='liked'?'communityNoLikes':activity==='commented'?'communityNoComments':'communityEmpty';
+    communityFeedMessage(communityFeedList.childElementCount?'':empty);
     communityFeedMore.textContent = tx('communityMore');
     communityFeedMore.hidden = !nextCursor;
   } catch {
@@ -253,7 +273,7 @@ function renderCommunityFeedRoute() {
   if (!communityFeed.hidden) return;
   communityFeed.hidden = false;
   if(location.hostname==='sd5913.github.io'&&!classroomActive){
-    communitySearch.hidden=communityFeedMore.hidden=true;
+    communitySearch.hidden=communityFeedMore.hidden=communityActivity.hidden=true;
     communityFeedHosted.hidden=false;
     communityFeedMessage('communityOnWorker');
     return;

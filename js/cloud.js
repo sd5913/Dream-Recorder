@@ -65,6 +65,7 @@ async function checkAccount(){
 }
 async function loadAccountArchive(me){
   cloudUser=me.user;
+  renderCommunityActivity();
   const cacheKey='dream-recorder-user-'+cloudUser.id;
   const cached=readLocal(cacheKey);
   archive=cached;renderArchive();
@@ -89,7 +90,6 @@ $('#btnLogout').onclick=async()=>{
   const button=$('#btnLogout');
   button.disabled=true;
   try{
-    flushSave();
     const response=await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin',signal:AbortSignal.timeout(4000)});
     if(!response.ok)throw Error('sign-out failed');
     location.reload();

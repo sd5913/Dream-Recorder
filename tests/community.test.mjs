@@ -14,6 +14,7 @@ function setup() {
   database.exec(readFileSync(new URL('../migrations/0002_community_posts.sql', import.meta.url), 'utf8'));
   database.exec(readFileSync(new URL('../migrations/0003_community_engagement.sql', import.meta.url), 'utf8'));
   database.exec(readFileSync(new URL('../migrations/0004_community_keywords.sql', import.meta.url), 'utf8'));
+  database.exec(readFileSync(new URL('../migrations/0005_community_caption.sql', import.meta.url), 'utf8'));
   const DB = { prepare(sql) {
     const statement = database.prepare(sql);
     return { bind(...args) {
@@ -68,7 +69,7 @@ test('only the explicit snapshot is public and only its owner can withdraw it', 
 
 test('guests publish anonymously and only their browser can manage the post', async () => {
   const request = setup();
-  const draft = { method: 'POST', body: { ...dream, showText: false, showKeywords: true } };
+  const draft = { method: 'POST', body: { ...dream, caption:'A note about the tide', showText: false, showKeywords: true } };
   assert.equal((await request(path, { ...draft, from: 'https://other.example' })).status, 403);
   const created = await request(path, draft);
   assert.equal(created.status, 201);
@@ -82,6 +83,8 @@ test('guests publish anonymously and only their browser can manage the post', as
   assert.equal(publicPost.displayName, '');
   assert.equal(publicPost.showText,false);
   assert.equal(publicPost.showKeywords,true);
+  assert.equal(publicPost.caption,'A note about the tide');
+  assert.equal((await (await request(path+'?q=tide')).json()).posts[0].id,post.id);
   assert.equal((await request(path, { ...draft, guestCookie })).status, 409);
   assert.equal((await (await request(path + '/mine?source=archive-1', { guestCookie })).json()).post.id, post.id);
   assert.equal((await (await request(path + '/mine?source=archive-1', { guestCookie, account: '101' })).json()).post, null);
@@ -116,7 +119,15 @@ test('engagement requires a session and excludes private identifiers and hidden 
   assert.deepEqual([feed.posts[0].likes,feed.posts[0].commentCount],[1,1]);
   assert.equal((await request(like,{method:'DELETE',account:'101'})).status,200);
   assert.equal((await (await request(detail)).json()).engagement.likes,1);
+  assert.equal((await request(path+'?activity=liked')).status,401);
+  assert.equal((await request(path+'?activity=unknown',{account:'202'})).status,400);
+  const activity=async kind=> (await (await request(path+'?activity='+kind,{account:'202'})).json()).posts.map(entry=>entry.id);
+  assert.deepEqual(await activity('liked'),[post.id]);
+  assert.deepEqual(await activity('commented'),[post.id]);
+  assert.deepEqual((await (await request(path+'?activity=commented',{account:'101'})).json()).posts,[]);
   assert.equal((await request(like,{method:'DELETE',account:'202'})).status,200);
+  assert.deepEqual(await activity('liked'),[]);
+  assert.deepEqual(await activity('commented'),[post.id]);
   assert.equal((await (await request(detail)).json()).engagement.likes,0);
   await request(detail,{method:'DELETE',account:'101'});
   assert.equal((await request(comments,{...writer,body:{text:'Late reply'}})).status,404);

@@ -1,6 +1,14 @@
 'use strict';
 /* ---------- UI wiring ---------- */
 let tt=0;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2400);}
+function clearSavedDream(){$('#studioSaved').hidden=true;$('#studioSavedPublish').replaceChildren();}
+$('#studioSavedDismiss').onclick=clearSavedDream;
+function showSavedDream(dream){
+  $('#studioSavedDetail').href='#archive/'+encodeURIComponent(dream.id);
+  const publish=$('#studioSavedPublish');publish.replaceChildren();
+  addCommunityPublishAction(publish,dream,()=>tx('shareSavedDream'));
+  $('#studioSaved').hidden=false;
+}
 /* Options hold translated text, so they are rebuilt whenever the language changes. */
 function buildChrome(){
   const moods=$('#moodChoice');
@@ -48,7 +56,13 @@ inp.addEventListener('compositionstart',()=>{composing=true;clearTimeout(liveT);
 inp.addEventListener('compositionend',()=>{composing=false;liveSoon();});
 inp.addEventListener('input',liveSoon);
 inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#form').requestSubmit();}});
-$('#form').addEventListener('submit',e=>{e.preventDefault();const t=inp.value.trim();if(!t)return;clearTimeout(liveT);inp.value='';autosize();inp.blur();commit(t,'user');});
+$('#form').addEventListener('submit',async e=>{
+  e.preventDefault();const text=inp.value.trim(),go=$('#go'),samples=$('#sampleChoice');
+  if(!text||go.disabled)return;
+  clearTimeout(liveT);go.disabled=samples.disabled=inp.readOnly=true;inp.blur();
+  try{if(await commit(text,'user')){inp.value='';autosize();}}
+  finally{go.disabled=samples.disabled=inp.readOnly=false;}
+});
 $('#archClose').onclick=()=>location.hash='create';
 $('#btnSound').onclick=()=>Snd.toggle();
 $('#btnStudioSound').onclick=()=>Snd.toggle();

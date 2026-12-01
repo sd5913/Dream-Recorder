@@ -51,13 +51,15 @@ function snap(words=parts,fontRatio=fontPx/U){
   const canvas=document.createElement('canvas');canvas.width=480;canvas.height=270;
   try{drawArchiveFrame(canvas,words,fontRatio);return canvas.toDataURL('image/jpeg',.86);}catch{return '';}
 }
-function save(text,emo){
+function save(text,emo,onSaved){
   const shape=typeof dreamShape==='function'?dreamShape():null;
   const item={id:Date.now()+'-'+Math.random().toString(36).slice(2,8),text,emo,ts:Date.now(),thumb:snap(),thumbVersion:2,shape};
-  if(typeof classroomActive!=='undefined'&&classroomActive){classroomArchive=[item,...classroomArchive].slice(0,24);renderArchive();toast(tx('saved'));return true;}
+  if(typeof classroomActive!=='undefined'&&classroomActive){classroomArchive=[item,...classroomArchive].slice(0,24);renderArchive();if(onSaved)onSaved(item);else toast(tx('saved'));return true;}
   const next=[item,...archive].slice(0,24);
   const result=persist(next);if(!result){toast(tx('saveFail'));return false;}
-  renderArchive();toast(tx(result));return true;
+  renderArchive();if(onSaved)onSaved(archive[0]);
+  if(!onSaved||result!=='saved')toast(tx(result));
+  return true;
 }
 const pad2=n=>String(n).padStart(2,'0');
 function archiveDreamTitle(text){return text.trim().split(/[。！？!?\n]/u)[0].slice(0,45)||text.trim().slice(0,45);}
@@ -118,5 +120,5 @@ function renderArchive(){
     g.append(w);});
   if(typeof renderSampleChoices==='function')renderSampleChoices();
 }
-function openArchive(){flushSave();$('#arch').hidden=false;setSkyView(skyView);}
+function openArchive(){$('#arch').hidden=false;setSkyView(skyView);}
 function closeArchive(){$('#arch').hidden=true;stopSky();}

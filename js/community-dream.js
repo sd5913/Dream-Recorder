@@ -143,14 +143,14 @@ function beginDreamRoute(route, isPrivate) {
   communityDream.removeAttribute('aria-labelledby');
   communityDreamContent.hidden = communityDreamShare.hidden = communityDreamLink.hidden = true;
   $('#communityDreamBody').hidden=false;
+  $('#communityDreamCaption').hidden=true;
   $('#privateDreamActions').hidden = true;
   $('#privateDreamEdit').hidden=true;
   $('#dreamKeywords').hidden=$('#dreamEditForm').hidden=true;
   const keywords=$('#dreamKeywords');
-  if(isPrivate)communityDream.querySelector('.dream-detail-sidebar').prepend(keywords);
-  else $('#communityReactionActions').before(keywords);
+  if(isPrivate)$('#privateDreamActions').after(keywords);
+  else communityDream.querySelector('.dream-detail-visual').append(keywords);
   $('#communityReactions').hidden = true;
-  $('#communityReactionActions').hidden=true;
   const back=$('#communityDreamBack');
   back.dataset.i18n=isPrivate?'backArchive':'communityBack';
   back.textContent=tx(back.dataset.i18n);
@@ -176,13 +176,14 @@ async function showDreamPicture(text, mood, request) {
   communityDreamFrame = requestAnimationFrame(drawCommunityDream);
 }
 
+function dreamKeywords(parts){return [...new Set(parts.hits.flatMap(hit=>hit.words))].slice(0,12);}
 function showDreamKeywords(text,mood){
   const parts=detectScenes(text,mood,unmatchedTokens(tokenize(text)));
   const make=(label)=>{
     const item=document.createElement('li');
     item.textContent=label;return item;
   };
-  const words=[...new Set(parts.hits.flatMap(hit=>hit.words))].slice(0,12);
+  const words=dreamKeywords(parts);
   $('#dreamElementList').replaceChildren(...parts.map(name=>make(sceneName(name))));
   $('#dreamKeywordList').replaceChildren(...words.map(make));
   $('#dreamKeywordEmpty').hidden=words.length>0;
@@ -216,6 +217,8 @@ async function openCommunityDream(id) {
     $('#communityDreamText').textContent = post.text;
     $('#communityDreamText').hidden=post.showText===false;
     $('#communityDreamBody').hidden=post.showText===false;
+    $('#communityDreamCaptionText').textContent=post.caption||'';
+    $('#communityDreamCaption').hidden=!post.caption;
     if(post.showKeywords??(post.showText!==false))showDreamKeywords(post.text,EMO[post.mood]?post.mood:'calm');
     $('#communityDreamBodyTitle').dataset.i18n='aboutDream';
     $('#communityDreamBodyTitle').textContent=tx('aboutDream');
@@ -376,7 +379,6 @@ function renderCommunityDreamRoute() {
     stopCommunityDreamPicture();
     communityDream.hidden=true;
     $('#communityReactions').replaceChildren();
-    $('#communityReactionActions').replaceChildren();
   }
 }
 
