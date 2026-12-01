@@ -16,6 +16,8 @@ Object.assign(STR.zh,{communitySearchLabel:'搜索公开梦境',searchButton:'�
 Object.assign(STR.en,{communitySearchLabel:'Search public dreams',searchButton:'Search',communityOrder:'Sort community dreams',allMoods:'All moods',recentFirst:'Latest',mostLiked:'Most liked',trendsTitle:'Trending dream elements · 7 days',trendsScope:'Based on up to 60 recent public dreams, counted once per dream.',trendCount:n=>n+(n===1?' dream':' dreams'),trendsEmpty:'No dream elements to rank in the past 7 days.',noSearchResults:'No public dreams match your search.'});
 Object.assign(STR.zh,{elementSearchLabel:name=>'近 7 天梦境元素 · '+name,clearElementFilter:'清除筛选'});
 Object.assign(STR.en,{elementSearchLabel:name=>'Dream element · '+name+' · last 7 days',clearElementFilter:'Clear filter'});
+Object.assign(STR.zh,{communityOnWorker:'这个演示页提供创作和本机档案。浏览共享帖子或登录发布，请打开正式社区。'});
+Object.assign(STR.en,{communityOnWorker:'This demo supports creation and a local archive. Open the hosted community to browse or publish shared posts.'});
 
 const communityFeed = $('#communityFeed');
 const communityFeedList = $('#communityFeedList');
@@ -246,6 +248,12 @@ function renderCommunityFeedRoute() {
   }
   if (!communityFeed.hidden) return;
   communityFeed.hidden = false;
+  if(location.hostname==='sd5913.github.io'){
+    communitySearch.hidden=communityFeedMore.hidden=true;
+    communityFeedHosted.hidden=false;
+    communityFeedMessage('communityOnWorker');
+    return;
+  }
   renderCommunityControls();
   if (communityFeedList.childElementCount){communityFeed.scrollTop=communityFeedScroll;return;}
   communityFeedCursor = null;

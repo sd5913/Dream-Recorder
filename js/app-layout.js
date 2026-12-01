@@ -1,7 +1,7 @@
 'use strict';
 
-Object.assign(STR.zh,{mainNav:'主导航',createNav:'创作',archTitle:'我的梦境',settings:'个人设置',guestState:'游客',archiveDefault:'档案视图',soundVolume:'音量',saveDream:'保存梦境',sampleChoice:'示例与我的梦境',autoMood:'自动识别',editDream:'继续编辑',privateDream:'私人梦境',backArchive:'返回我的梦境',signToEngage:'登录 GitHub 后可发布、点赞和评论'});
-Object.assign(STR.en,{mainNav:'Main navigation',createNav:'Create',archTitle:'My dreams',settings:'Settings',guestState:'Guest',archiveDefault:'Archive view',soundVolume:'Volume',saveDream:'Save dream',sampleChoice:'Examples and my dreams',autoMood:'Auto-detect',editDream:'Continue editing',privateDream:'Private dream',backArchive:'Back to my dreams',signToEngage:'Sign in with GitHub to publish, like and comment'});
+Object.assign(STR.zh,{mainNav:'主导航',createNav:'创作',archTitle:'我的梦境',settings:'个人设置',guestState:'游客',archiveDefault:'档案视图',soundVolume:'音量',saveDream:'保存梦境',sampleChoice:'示例与我的梦境',autoMood:'自动识别',editDream:'继续编辑',privateDream:'私人梦境',backArchive:'返回我的梦境',signToEngage:'登录 GitHub 后可点赞和评论'});
+Object.assign(STR.en,{mainNav:'Main navigation',createNav:'Create',archTitle:'My dreams',settings:'Settings',guestState:'Guest',archiveDefault:'Archive view',soundVolume:'Volume',saveDream:'Save dream',sampleChoice:'Examples and my dreams',autoMood:'Auto-detect',editDream:'Continue editing',privateDream:'Private dream',backArchive:'Back to my dreams',signToEngage:'Sign in with GitHub to like and comment'});
 Object.assign(STR.zh,{languageSetting:'界面语言',liveHint:'继续写，画面会跟着变，点「保存梦境」存档'});
 Object.assign(STR.en,{languageSetting:'Language',liveHint:'The picture follows as you write. Choose Save dream to keep it.'});
 Object.assign(STR.zh,{studioHeading:'把梦写成一幅画',brandSubtitle:'梦境记录',touchArtHint:'拖动画布，拨动文字',voiceShort:'语音',studioBoot:'示例画布',studioLive:'实时预览',archiveIntro:'回看旧梦，或者选一幅想分享的梦境。',communityHeading:'梦境社区',communityIntro:'点开一幅梦，拨动别人的文字。',aboutDream:'关于这条梦',dreamOriginal:'梦境原文',soundOffLabel:'关闭',soundOnLabel:'开启',touchSoundHint:'开启后，碰到画布上的文字才会发声。'});
@@ -14,6 +14,8 @@ Object.assign(STR.zh,{studioSoundOn:'声音开',studioSoundOff:'声音关'});
 Object.assign(STR.en,{studioSoundOn:'Sound on',studioSoundOff:'Sound off'});
 Object.assign(STR.zh,{skyExample:'示例梦境',skyOpenDream:'打开梦境',skyDeselect:'取消选中'});
 Object.assign(STR.en,{skyExample:'Example dream',skyOpenDream:'Open dream',skyDeselect:'Clear selection'});
+Object.assign(STR.zh,{archiveUndated:'日期未记录'});
+Object.assign(STR.en,{archiveUndated:'Date unavailable'});
 
 function studioExamples(){
   const entries=[

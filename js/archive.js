@@ -65,19 +65,27 @@ function renderArchive(){
   g.textContent='';
   const visibleEntries=archiveListFilter==='mine'?entries.filter(entry=>!entry._preset):entries;
   if(!visibleEntries.length){const d=document.createElement('p');d.className='empty';d.textContent=tx(archiveListFilter==='mine'?'noPersonalDreams':'empty');g.append(d);}
+  const dateFormat=new Intl.DateTimeFormat(document.documentElement.lang,{dateStyle:'medium'});
   visibleEntries.forEach(a=>{
-    const w=document.createElement('div');w.className='card';
-    const b=document.createElement('button');b.className='card';b.style.cssText='display:flex;flex-direction:column;gap:6px;text-align:left;width:100%';
-    const d=new Date(a.ts);
-    if(a.thumb){const im=document.createElement('img');im.src=a.thumb;im.alt='';b.append(im);}
-    else if(typeof drawCommunityCover==='function'){const canvas=document.createElement('canvas');observeDreamCover(canvas,a.text,a.emo);b.append(canvas);}
-    const m=document.createElement('span');m.className='meta';m.textContent=(a._preset?tx('samples'):`${pad2(d.getMonth()+1)}/${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`)+' · '+emoName(a.emo||'calm');
+    const w=document.createElement('article');w.className='archive-card';
+    const b=document.createElement('a');b.className='archive-card-open';b.href='#archive/'+encodeURIComponent(a.id);
+    const art=document.createElement('span');art.className='archive-card-art';
+    if(a.thumb){const im=document.createElement('img');im.src=a.thumb;im.alt='';art.append(im);}
+    else if(typeof drawCommunityCover==='function'){const canvas=document.createElement('canvas');observeDreamCover(canvas,a.text,a.emo);art.append(canvas);}
+    const body=document.createElement('span');body.className='archive-card-body';
+    const savedAt=new Date(Number.isFinite(a.ts)?a.ts:NaN);
+    const hasDate=!a._preset&&Number.isFinite(savedAt.getTime());
+    const m=document.createElement('span');m.className='archive-card-meta';
+    const date=document.createElement(hasDate?'time':'span');date.className='archive-card-date';
+    if(hasDate){date.dateTime=savedAt.toISOString();date.textContent=dateFormat.format(savedAt);}
+    else date.textContent=tx(a._preset?'skyExample':'archiveUndated');
+    const mood=document.createElement('span');mood.className='archive-card-mood';mood.textContent=emoName(a.emo||'calm');
+    m.append(date,mood);
     const title=document.createElement('strong');title.className='card-title';title.textContent=archiveEntryTitle(a);
     const t=document.createElement('span');t.className='txt';t.textContent=a.text;
-    b.append(title);
-    if(t.textContent!==title.textContent)b.append(t);
-    b.append(m);
-    b.onclick=()=>openPrivateDream(a);
+    body.append(title,m);
+    if(t.textContent!==title.textContent)body.append(t);
+    b.append(art,body);
     const x=document.createElement('button');x.className='del';x.textContent='×';x.setAttribute('aria-label',tx('del'));
     x.onclick=()=>{if(removeArchiveEntry(a))renderArchive();};
     w.append(b);if(!a._preset)w.append(x);

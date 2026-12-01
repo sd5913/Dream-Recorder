@@ -74,22 +74,29 @@ body:not([data-page="create"]) #ui { visibility:hidden; }
 #skyInfo .sky-actions .tbtn { min-height:33px; border:1px solid #483859; border-radius:8px; background:#20182d; color:#ead9fb; }
 #skyInfo .sky-actions .tbtn:first-child { color:#21132f; background:var(--app-accent); border-color:var(--app-accent); }
 #skyInfo .sky-actions .tbtn:hover { border-color:#a783c9; }
-#arch #grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:15px; }
+#arch #grid { grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:max-content; gap:15px; }
 #arch .archive-title, #communityFeedTitle { margin:10px 0 0; font:400 clamp(32px,5vw,54px)/1.15 Georgia,"Songti SC",SimSun,serif; }
 #arch header { height:auto; min-height:42px; flex-wrap:wrap; }
 .archive-filters { display:flex; gap:5px; align-items:center; }
 .archive-filters .tbtn { border:1px solid var(--app-line); border-radius:18px; background:var(--app-panel); }
 .archive-filters [aria-pressed="true"] { border-color:#9b79bf; color:var(--app-accent); }
 .page-description { margin:7px 0 14px; color:#b7acc8; }
-#arch .card { background:#191523; border:1px solid var(--app-line); border-radius:12px; padding:0 0 8px; overflow:hidden; }
-#arch button.card { border:0; background:transparent; padding:0; }
-#arch button.card :is(.meta,.txt) { padding-inline:8px; }
-#arch button.card .card-title { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; color:#f0e9f6; margin:4px 9px 0; font:400 clamp(16px,2.3vw,23px)/1.25 Georgia,"Songti SC",serif; overflow-wrap:anywhere; }
-#arch .card :is(canvas,img) { display:block; box-sizing:border-box; width:100%; aspect-ratio:1.65; height:auto; border:0; border-radius:0; object-fit:cover; }
+.archive-card { position:relative; min-width:0; background:#191523; border:1px solid var(--app-line); border-radius:12px; overflow:hidden; }
+.archive-card-open { display:block; color:inherit; text-decoration:none; }
+.archive-card-open:focus-visible { outline:2px solid var(--app-accent); outline-offset:-2px; }
+.archive-card-art { display:block; position:relative; aspect-ratio:100 / 61; overflow:hidden; background:#121022; }
+.archive-card-art :is(canvas,img) { position:absolute; inset:0; display:block; box-sizing:border-box; width:100%; height:100%; border:0; border-radius:0; object-fit:cover; }
+.archive-card-body { display:grid; gap:5px; min-width:0; padding:9px 10px 10px; }
+.archive-card-body .card-title { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; color:#f0e9f6; font:400 clamp(16px,2.3vw,23px)/1.25 Georgia,"Songti SC",serif; overflow-wrap:anywhere; }
+.archive-card-meta { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 7px; color:#c4b5d3; font-size:11px; }
+.archive-card-date { font-variant-numeric:tabular-nums; }
+.archive-card-mood { padding:1px 6px; border-radius:10px; color:#e3cff9; background:#342646; }
+.archive-card-body .txt { color:#bfb1ce; font-size:13px; display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden; }
 main#entry { z-index:9; }
 body .app-page { position:fixed; z-index:5; width:auto; max-width:none; max-height:none; overflow:auto; box-sizing:border-box; border:0; border-radius:0; margin:0; padding:clamp(12px,3vw,28px) max(15px,calc((100vw - 1120px)/2)); background:radial-gradient(ellipse at 65% 0%,#211730 0%,transparent 63%),#100d18; color:var(--fg); }
 body:not(.public-route).entry-open #communityFeed, body:not(.public-route).entry-open #communityDream { visibility:hidden; }
 #communityFeed.app-page { padding-inline:max(15px,calc((100vw - 720px)/2)); }
+#communityFeed #communityFeedHosted { display:inline-flex; align-items:center; min-height:42px; padding:0 12px; border:1px solid #66517b; border-radius:9px; background:#302440; color:#f0e2ff; text-decoration:none; }
 #communityFeedList { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; }
 #communitySearch { position:relative; margin:12px 0; }
 .community-search-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; }
