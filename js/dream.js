@@ -15,17 +15,8 @@ function renderCaption(src){
   const mb=$cap.querySelector('.miss');if(mb)mb.onclick=()=>{logMiss(cur,'button');toast(tx('missToast'));};
   const e=$('#cap .emo');if(e)e.textContent=emoName(emoKey);
 }
-/* A dream typed by the user is saved 3.2 s after it is drawn, so the thumbnail shows the finished picture.
-   If another dream starts before that, the waiting one is saved first: two quick submissions never lose the first dream. */
-function flushSave(){
-  clearTimeout(saveTimer);if(!pendingSave)return;
-  const p=pendingSave;pendingSave=null;save(p.text,cur&&cur.text===p.text?emoKey:p.emo);
-}
-addEventListener('pagehide',flushSave);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSave();});
 async function commit(text,src,forceEmo,instant){
   text=text.trim();if(!text)return;
-  flushSave();   /* first, while the previous picture is still on screen (resize() below clears the canvas) */
   const my=++token;
   await ensureFont(text);if(my!==token)return;
   resize();
@@ -41,5 +32,5 @@ async function commit(text,src,forceEmo,instant){
   applyEmotion(k);
   if(src==='boot')setTimeout(()=>{const h=$cap.querySelector('.hint');if(h)h.style.opacity=0;},7000);
   if(src==='user'&&names.fallback)logMiss(cur,'fallback');
-  if(src==='user'){pendingSave={text,emo:k};saveTimer=setTimeout(flushSave,3200);}
+  if(src==='user')return save(text,k,showSavedDream);
 }

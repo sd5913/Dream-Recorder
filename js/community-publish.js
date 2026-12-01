@@ -29,13 +29,33 @@ function canPublishDream(){
   return canUseDisplayName() || guestPublishingAvailable;
 }
 
-function addCommunityPublishAction(card, dream) {
-  if (!canPublishDream() || dream._preset || dream._legacy) return;
-  const action = document.createElement('button');
-  action.type = 'button';
-  action.className = 'tbtn community-publish-action';
-  action.textContent = publishKnown.has(dream.id) ? publishWords('已发布 · 管理', 'Published · Manage') : publishLabel();
-  action.onclick = () => openCommunityPublish(dream, action);
+function addArchiveDreamActions(card,dream){
+  if(dream._preset)return;
+  const edit=document.createElement('a');edit.className='tbtn';
+  edit.href='#archive/'+encodeURIComponent(dream.id)+'/edit';
+  edit.textContent=publishWords('编辑','Edit');
+  card.append(edit);
+  addCommunityPublishAction(card,dream);
+}
+
+function addCommunityPublishAction(card, dream, readyLabel=publishLabel) {
+  if (dream._preset) return;
+  const action = makePublishButton(readyLabel(),async()=>{
+    if(!canPublishDream()&&typeof accountCheck!=='undefined')await accountCheck;
+    if(!action.isConnected)return;
+    if(!canPublishDream()){
+      beginPublishView(publishLabel());
+      const link=document.createElement('a');
+      link.href='https://dream-recorder.final-work.workers.dev/';
+      link.textContent=publishWords('打开正式站','Open the hosted site');
+      publishStatus.textContent=publishWords('此站点暂时无法公开发布。你可以在正式站录入愿意分享的文字，或使用课堂演示体验发布。','This site cannot publish publicly right now. You can enter the words you want to share on the hosted site or try publishing in classroom mode.');
+      publishBody.replaceChildren(link);publishBody.removeAttribute('aria-busy');
+      return;
+    }
+    openCommunityPublish(dream,action);
+  },'tbtn community-publish-action');
+  action.readyLabel=readyLabel;
+  if(publishKnown.has(dream.id))action.textContent=publishWords('已发布 · 管理','Published · Manage');
   card.append(action);
 }
 
@@ -124,7 +144,7 @@ async function openCommunityPublish(dream, action) {
       showPublishedDream(post, dream, action, view);
     } else {
       publishKnown.delete(dream.id);
-      action.textContent = publishLabel();
+      action.textContent = action.readyLabel();
       showPublishForm(dream, action, view);
     }
   } catch (error) {
@@ -155,87 +175,121 @@ function showPublishForm(dream, action, view) {
   title.required = true;
   title.maxLength = 100;
   title.placeholder = publishWords('给公开版本取一个标题','Give the public version a title');
+  title.value=archiveEntryTitle(dream).slice(0,title.maxLength);
   const body = document.createElement('textarea');
   body.name = 'text';
   body.required = true;
   body.maxLength = 10000;
+  body.rows=2;
+  body.value=dream.text.slice(0,body.maxLength);
   body.placeholder = publishWords('只写愿意公开的片段…','Enter only the words you want to share…');
+  const caption=document.createElement('textarea');caption.name='caption';caption.rows=1;caption.maxLength=1000;
+  caption.placeholder=publishWords('可以写下你想对读者说的话','Add a note for readers');
+  const mood=document.createElement('select');mood.name='mood';
+  mood.append(new Option(tx('autoMood'),''),...Object.keys(EMO).map(key=>new Option(emoName(key),key)));
+  mood.value=EMO[dream.emo]?dream.emo:'';
   const name = document.createElement('input');
   name.name = 'displayName';
   name.maxLength = 40;
-  name.placeholder = publishWords('匿名', 'Anonymous');
+  name.placeholder = publishWords('填写这条帖子的公开昵称', 'Enter a public nickname for this post');
+  const authorMode=document.createElement('select');
+  authorMode.name='authorMode';
+  authorMode.append(new Option(publishWords('匿名','Anonymous'),'anonymous'),new Option(publishWords('使用昵称','Use a nickname'),'nickname'));
 
   const notice = document.createElement('p');
   notice.textContent = publishWords(
     '画布和封面会使用下面的文字。即使不显示正文，文字仍可能在画布上读到。',
     'The canvas and cover use the words below. They may be readable in the artwork even when the separate text is hidden.'
   );
-  fields.append(notice,
-    labelledPublishField(publishWords('公开标题', 'Public title'), title),
-    labelledPublishField(publishWords('用于画布的公开文字', 'Public words for the artwork'), body));
+  const titleMoodRow=document.createElement('div');titleMoodRow.className='publish-title-mood';
+  titleMoodRow.append(labelledPublishField(publishWords('公开标题', 'Public title'), title),labelledPublishField(tx('emotion'),mood));
+  fields.append(notice,titleMoodRow,
+    labelledPublishField(publishWords('梦境文字 · 编辑后画面会更新', 'Dream text · edits update the artwork'), body),
+    labelledPublishField(publishWords('想说的话（选填）','A note to readers (optional)'),caption));
   if (canUseDisplayName()) {
-    fields.append(labelledPublishField(publishWords('显示名（留空则匿名）', 'Display name (leave blank to post anonymously)'), name));
+    const nameField=labelledPublishField(publishWords('公开昵称','Public nickname'),name);
+    const syncAuthor=()=>{nameField.hidden=authorMode.value!=='nickname';name.disabled=nameField.hidden;name.required=!nameField.hidden;};
+    fields.append(labelledPublishField(publishWords('发布身份','Public identity'),authorMode),nameField);
+    authorMode.onchange=syncAuthor;syncAuthor();
   } else {
     const guestNotice = document.createElement('p');
     guestNotice.textContent = publishWords('你将以匿名游客发帖。请使用同一浏览器的「我的发布」撤回。', 'You’re posting anonymously as a guest. Use My posts in this browser to withdraw it.');
     fields.append(guestNotice);
   }
 
-  const showText=document.createElement('input');showText.type='checkbox';
-  const label=labelledPublishField(publishWords('同时显示公开正文','Also display the public words as text'),showText);
-  label.className='publish-check';label.prepend(showText);
-  const useOriginal=makePublishButton(publishWords('带入原文再编辑','Copy in the original text'),()=>{
-    if(body.value.trim()&&!confirm(publishWords('替换当前填写的公开文字？','Replace the current public words?')))return;
-    body.value=dream.text;body.focus();updateCover();
-  });
+  const checkbox=(key,label)=>{
+    const field=document.createElement('input');field.type='checkbox';field.name=key;
+    const row=document.createElement('label');row.className='publish-check';row.append(field,label);fields.append(row);
+    return field;
+  };
+  const showText=checkbox('showText',publishWords('显示公开正文','Show the public description'));
+  const showKeywords=checkbox('showKeywords',publishWords('在画面下显示识别关键词','Show recognised keywords under the artwork'));
   const cover=document.createElement('canvas');
   cover.width=360;cover.height=220;cover.className='publish-thumb';cover.hidden=true;
   cover.setAttribute('aria-label',publishWords('公开封面预览','Public cover preview'));
   const preview=document.createElement('div');preview.className='publish-preview';preview.tabIndex=-1;
   const previewTitle=document.createElement('h3');
-  previewTitle.textContent=publishWords('公开作品预览','Public artwork preview');
+  const previewMood=document.createElement('span');previewMood.className='publish-preview-mood';
+  const previewHeading=document.createElement('div');previewHeading.className='publish-preview-heading';previewHeading.append(previewTitle,previewMood);
   const emptyPreview=document.createElement('p');
   emptyPreview.textContent=publishWords('写入公开文字后，这里会显示封面。','The cover appears here when you enter public words.');
-  preview.append(previewTitle,emptyPreview,cover);
+  const keywords=document.createElement('ul');keywords.className='dream-keyword-list publish-keywords';keywords.hidden=true;
+  keywords.setAttribute('aria-label',tx('dreamKeywords'));
+  preview.append(previewHeading,emptyPreview,cover,keywords);
+  function previewMetadata(text,key){
+    previewTitle.textContent=title.value.trim()||publishWords('公开作品预览','Public artwork preview');
+    previewMood.textContent=emoName(key);
+    keywords.hidden=!showKeywords.checked||!text;
+    if(keywords.hidden)return;
+    const scenes=detectScenes(text,key,unmatchedTokens(tokenize(text)));
+    const items=dreamKeywords(scenes).map(word=>{const li=document.createElement('li');li.textContent=word;return li;});
+    keywords.replaceChildren(...items);
+  }
+  const selectedMood=text=>mood.value||detectEmotion(text);
   function updateCover(){
-    cover.hidden=!body.value.trim();
+    const text=body.value.trim(),key=selectedMood(text);
+    cover.hidden=!text;
     emptyPreview.hidden=!cover.hidden;
-    if(!cover.hidden)drawCommunityCover(cover,body.value.trim(),dream.emo);
+    previewMetadata(text,key);
+    if(text)drawArchiveFrame(cover,exampleWords(text,key,800),fontPx/U);
   }
   let coverTimer;
   body.addEventListener('input',()=>{
-    clearTimeout(coverTimer);coverTimer=setTimeout(()=>{if(publishViewActive(view))updateCover();},160);
+    clearTimeout(coverTimer);coverTimer=setTimeout(async()=>{
+      await ensureFont(body.value);if(publishViewActive(view))updateCover();
+    },120);
   });
-  fields.append(useOriginal,label);
+  title.addEventListener('input',()=>{previewTitle.textContent=title.value.trim()||publishWords('公开作品预览','Public artwork preview');});
+  mood.onchange=updateCover;
+  showKeywords.onchange=()=>previewMetadata(body.value.trim(),selectedMood(body.value.trim()));
 
   const submit = document.createElement('button');
   submit.className = 'publish-primary';
   submit.textContent = publishWords('确认发布', 'Confirm publication');
-  const showPreview=makePublishButton(publishWords('查看公开预览 ↓','Review public preview ↓'),()=>{
-    if(!form.reportValidity()||!body.value.trim())return;
-    updateCover();preview.focus({preventScroll:true});preview.scrollIntoView({block:'start'});
-  },'tbtn publish-review');
-  fields.append(showPreview);
-  preview.append(submit);
-  form.append(fields,preview);
+  fields.append(submit);
+  form.append(preview,fields);
   form.onsubmit = async event => {
     event.preventDefault();
     if (!title.value.trim() || !body.value.trim()) {
       publishStatus.textContent = publishWords('请填写标题和正文。', 'Enter a title and text.');
       return;
     }
+    if(authorMode.value==='nickname'&&!name.value.trim()){
+      publishStatus.textContent=publishWords('请填写公开昵称。','Enter a public nickname.');name.focus();return;
+    }
     submit.disabled = true;
     publishStatus.textContent = '';
     try {
+      await ensureFont(body.value);if(!publishViewActive(view))return;
       updateCover();
       const { post } = await publishRequest('', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          sourceId: dream.id, title: title.value, text: body.value, displayName: name.value,
-          mood: EMO[dream.emo] ? dream.emo : 'calm',
+          sourceId: dream.id, title: title.value, text: body.value, displayName: authorMode.value==='nickname'?name.value:'',
+          mood: selectedMood(body.value.trim()), caption:caption.value,
           thumbnail:cover.toDataURL('image/jpeg',.76),
-          showText:showText.checked
+          showText:showText.checked,showKeywords:showKeywords.checked
         })
       });
       publishKnown.set(dream.id, post.id);
@@ -250,6 +304,7 @@ function showPublishForm(dream, action, view) {
     }
   };
   publishBody.append(form);
+  updateCover();
 }
 
 function openMyCommunityPosts() {

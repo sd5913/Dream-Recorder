@@ -4,7 +4,12 @@ Object.assign(STR.zh,{likePost:n=>'喜欢 '+n,unlikePost:n=>'已喜欢 '+n,dream
 Object.assign(STR.en,{likePost:n=>'Like '+n,unlikePost:n=>'Liked '+n,dreamReply:'I’ve dreamed this too',replyBadge:'Dream reply',replyText:'Describe a similar dream fragment',commentText:'Write a comment',commentHeading:n=>'Comments · '+n,sendComment:'Send comment',sendReply:'Send dream reply',normalComment:'Back to regular comment',engagementError:'The action failed. Try again.',recentComments:'Showing the 50 most recent comments.'});
 
 function communityFetch(path, options) {
-  return typeof classroomActive!=='undefined'&&classroomActive ? classroomCommunity(path,options) : fetch(path,options);
+  if(typeof classroomActive!=='undefined'&&classroomActive)return classroomCommunity(path,options);
+  // Serialize the first guest writes across tabs so they receive and reuse one guest cookie.
+  if(options?.method&&options.method!=='GET'&&!cloudUser&&navigator.locks){
+    return navigator.locks.request('dream-recorder-community-guest',{signal:options.signal},()=>fetch(path,options));
+  }
+  return fetch(path,options);
 }
 
 function drawCommunityCover(canvas,text,mood){
@@ -29,17 +34,18 @@ function renderCommunityReactions(id, engagement, signal) {
   if(!engagement)return;
   const make=(tag)=>document.createElement(tag);
   const button=()=>{const node=make('button');node.type='button';node.className='tbtn';return node;};
-  const controls=$('#communityReactionActions');controls.replaceChildren();controls.hidden=false;
+  const controls=make('div');controls.id='communityReactionActions';
   const like=button(),reply=button(),cancel=button(),submit=button();
   submit.type='submit';
-  controls.append(like,reply);
   const heading=make('h3'),list=make('ul'),limit=make('p'),status=make('p');
+  controls.append(heading,like,reply);
   status.setAttribute('role','status');limit.textContent=tx('recentComments');
   const form=make('form'),label=make('label'),text=make('textarea'),formActions=make('div');
-  text.id='communityComment';text.maxLength=280;text.rows=2;text.required=true;
+  form.className='comment-composer';
+  text.id='communityComment';text.maxLength=280;text.rows=1;text.required=true;
   label.htmlFor=text.id;
   formActions.className='detail-actions';formActions.append(submit,cancel);form.append(label,text,formActions);
-  panel.append(heading,list,limit,status);
+  panel.append(controls);
   let mode='comment',pending=false;
   const drafts={comment:'',reply:''};
   function setMode(next){
@@ -47,6 +53,7 @@ function renderCommunityReactions(id, engagement, signal) {
     const isReply=mode==='reply';
     reply.setAttribute('aria-pressed',String(isReply));
     label.textContent=tx(isReply?'replyText':'commentText');
+    text.placeholder=label.textContent;
     submit.textContent=tx(isReply?'sendReply':'sendComment');
     cancel.hidden=!isReply;
   }
@@ -75,6 +82,7 @@ function renderCommunityReactions(id, engagement, signal) {
     panel.append(guest);
     like.disabled=reply.disabled=true;
   }
+  panel.append(status,list,limit);
   async function send(path,options){
     if(pending)return false;
     pending=like.disabled=submit.disabled=true;status.textContent='';
@@ -84,6 +92,7 @@ function renderCommunityReactions(id, engagement, signal) {
       const result=await response.json();
       if(signal.aborted)return false;
       engagement=result.engagement;paint();
+      if(communityFilters.activity)clearCommunityFeed();
       return true;
     }catch{
       if(!signal.aborted)status.textContent=tx('engagementError');

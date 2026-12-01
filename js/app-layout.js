@@ -16,6 +16,8 @@ Object.assign(STR.zh,{skyExample:'示例梦境',skyOpenDream:'打开梦境',skyD
 Object.assign(STR.en,{skyExample:'Example dream',skyOpenDream:'Open dream',skyDeselect:'Clear selection'});
 Object.assign(STR.zh,{archiveUndated:'日期未记录'});
 Object.assign(STR.en,{archiveUndated:'Date unavailable'});
+Object.assign(STR.zh,{manageDream:'编辑与分享',viewSavedDream:'查看档案详情',shareSavedDream:'分享到社区',shareLater:'暂不分享',publicCaption:'想说的话'});
+Object.assign(STR.en,{manageDream:'Edit and share',viewSavedDream:'View archive entry',shareSavedDream:'Share to community',shareLater:'Share later',publicCaption:'A note from the author'});
 
 function studioExamples(){
   const entries=[

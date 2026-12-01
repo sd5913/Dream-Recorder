@@ -65,6 +65,7 @@ async function checkAccount(){
 }
 async function loadAccountArchive(me){
   cloudUser=me.user;
+  renderCommunityActivity();
   const cacheKey='dream-recorder-user-'+cloudUser.id;
   const cached=readLocal(cacheKey);
   archive=cached;renderArchive();
@@ -89,7 +90,6 @@ $('#btnLogout').onclick=async()=>{
   const button=$('#btnLogout');
   button.disabled=true;
   try{
-    flushSave();
     const response=await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin',signal:AbortSignal.timeout(4000)});
     if(!response.ok)throw Error('sign-out failed');
     location.reload();
@@ -132,9 +132,12 @@ if(entryQuery.has('loginFailed')){
 renderSignIn(false);
 addEventListener('pageshow',event=>{if(event.persisted)signInContinue.disabled=false;});
 accountCheck.then(async me=>{
+  guestInteractionsAvailable=Boolean(me?.guestInteractions);
+  renderCommunityActivity();
   if(me?.guestPublishing){
     guestPublishingAvailable=true;
-    updateCommunityPublishControls();
+    renderArchive();
+    if(!$('#arch').hidden&&skyView==='sky')renderSkyInfo();
     const route=location.hash.slice(1);
     if(entry.hidden&&route.startsWith('archive/')&&!route.endsWith('/edit')){
       activeDreamRoute='';

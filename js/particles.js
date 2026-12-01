@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- particles ---------- */
-let parts=[],dying=[],T=0,E=EMO.calm,emoKey='calm',userEmo=null,cur=null,token=0,saveTimer=0,pendingSave=null;
+let parts=[],dying=[],T=0,E=EMO.calm,emoKey='calm',userEmo=null,cur=null,token=0;
 /* one palette per dream: every colour is pulled into a band of about +/-45 degrees around the mood's hue.
    Warm things stay on the warm side of the band and cool things on the cool side, so scenes stay distinguishable but belong together. */
 function harmHue(h,mood){const d=((h-mood+540)%360)-180;return mood+46*Math.tanh(d/80);}

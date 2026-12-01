@@ -89,7 +89,7 @@ export default {
       if (url.pathname === '/api/me' && request.method === 'GET') {
         const user = await session(request, env);
         if (user && !user.login) user.login = await lookupLogin(user.id);
-        return json({ user, available: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET), guestPublishing: true });
+        return json({ user, available: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET), guestPublishing: true, guestInteractions: true });
       }
       if (url.pathname === '/api/auth/logout' && request.method === 'POST') return new Response(null, { status: 204, headers: { 'set-cookie': cookie('dream_session', '', url, 0), 'cache-control': 'no-store' } });
       if (url.pathname === '/api/community' || url.pathname.startsWith('/api/community/')) {

@@ -33,6 +33,11 @@
       </div>
     </section>
   </form>
+  <div id="communityActivity" class="community-activity" role="group" data-i18n-aria="communityActivityLabel" hidden>
+    <button type="button" class="tbtn" data-activity="" aria-pressed="true" data-i18n="communityAll">全部</button>
+    <button type="button" class="tbtn" data-activity="liked" aria-pressed="false" data-i18n="communityLiked">喜欢的</button>
+    <button type="button" class="tbtn" data-activity="commented" aria-pressed="false" data-i18n="communityCommented">评论过的</button>
+  </div>
   <div id="communityElementFilter" hidden>
     <span id="communityElementLabel" tabindex="-1"></span>
     <button type="button" class="tbtn" id="communityElementClear" data-i18n="clearElementFilter">清除筛选</button>
@@ -67,7 +72,6 @@
 <section id="communityDream" class="community-dream app-page" aria-labelledby="communityDreamTitle" hidden>
   <header>
     <button type="button" class="tbtn" id="communityDreamBack" data-i18n="communityBack">返回社区</button>
-    <button type="button" class="tbtn" id="privateDreamEdit" data-i18n="editDreamPage" hidden>编辑梦境</button>
     <button type="button" class="tbtn" id="communityDreamShare" data-i18n="communityShare" hidden>复制链接</button>
   </header>
   <input id="communityDreamLink" type="url" readonly data-i18n-aria="communityShareLink" hidden>
@@ -84,9 +88,17 @@
           <canvas id="communityDreamCanvas" tabindex="0" role="img" aria-describedby="communityDreamHint" data-i18n-aria="aCanvas"></canvas>
           <p id="communityDreamHint" data-i18n="communityPictureHint">拖动画面或按空格拨动梦境文字。</p>
         </div>
-        <div id="communityReactionActions" class="detail-actions" hidden></div>
       </div>
       <div class="dream-detail-sidebar">
+        <section id="privateDreamActions" class="dream-detail-panel" aria-labelledby="privateDreamActionsTitle" hidden>
+          <h3 id="privateDreamActionsTitle" data-i18n="manageDream">编辑与分享</h3>
+          <div class="detail-actions">
+            <button type="button" class="tbtn" id="privateDreamEdit" data-i18n="editDreamPage">编辑梦境</button>
+            <span id="privateDreamPublish"></span>
+            <button type="button" class="tbtn" id="privateDreamExport" data-i18n="tSave">保存为图片</button>
+          </div>
+        </section>
+        <section id="communityReactions" class="dream-detail-panel" hidden></section>
         <section id="dreamKeywords" class="dream-detail-panel" hidden>
           <h3 data-i18n="dreamElements">画面元素</h3>
           <ul id="dreamElementList" class="dream-element-list"></ul>
@@ -98,6 +110,10 @@
           <h3 id="communityDreamBodyTitle" data-i18n="aboutDream">关于这条梦</h3>
           <p id="communityDreamText"></p>
         </section>
+        <section id="communityDreamCaption" class="dream-detail-panel" hidden>
+          <h3 data-i18n="publicCaption">想说的话</h3>
+          <p id="communityDreamCaptionText"></p>
+        </section>
         <form id="dreamEditForm" class="dream-detail-panel dream-edit-form" hidden>
           <div><label for="dreamEditTitle" data-i18n="dreamEditTitle">标题</label><input id="dreamEditTitle" maxlength="60" data-i18n-ph="dreamTitleOptional" placeholder="留空时使用梦境的第一句"></div>
           <div><label for="dreamEditText" data-i18n="dreamEditDescription">梦境描述</label><textarea id="dreamEditText" required maxlength="10000" rows="4"></textarea></div>
@@ -108,11 +124,6 @@
           </div>
           <p id="dreamEditStatus" role="status"></p>
         </form>
-        <div id="privateDreamActions" class="detail-actions" hidden>
-          <span id="privateDreamPublish"></span>
-          <button type="button" class="tbtn" id="privateDreamExport" data-i18n="tSave">保存为图片</button>
-        </div>
-        <section id="communityReactions" class="dream-detail-panel" hidden></section>
       </div>
     </div>
   </article>
@@ -173,6 +184,14 @@
   </section>
   <div id="cap" aria-live="polite"></div>
   <section id="dock">
+    <section id="studioSaved" class="studio-saved" hidden>
+      <span data-i18n="saved" role="status">已存入梦境档案</span>
+      <div class="studio-saved-actions">
+        <a id="studioSavedDetail" class="tbtn" data-i18n="viewSavedDream">查看档案详情</a>
+        <span id="studioSavedPublish"></span>
+      </div>
+      <button type="button" id="studioSavedDismiss" class="tbtn" data-i18n="shareLater">暂不分享</button>
+    </section>
     <div class="studio-options">
       <label for="moodChoice" data-i18n="emotion">情绪</label><select id="moodChoice"></select>
       <select id="sampleChoice" data-i18n-aria="sampleChoice"></select>
