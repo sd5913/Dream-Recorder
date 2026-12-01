@@ -203,3 +203,4 @@ Status: local handoff; not committed, pushed, merged or deployed. Based on main 
 - Added a public note, mood control and live artwork preview to the publishing form.
 - Grouped post reactions with comments and added signed-in and classroom liked and commented lists.
 - Enabled anonymous guest likes, comments and dream replies, with activity lists tied to the guest browser.
+- Moved My posts into the archive filters and reused the archive card grid for public links and withdrawal.

@@ -87,7 +87,7 @@ async function listPosts(db, url, json, owner, activityUser) {
     values.push(Number(stamp),id);
   }
   const where = filters.length ? ' WHERE ' + filters.join(' AND ') : '';
-  const columns = owner ? feedColumns + ', source_id AS sourceId' : feedColumns +
+  const columns = owner ? feedColumns + ", source_id AS sourceId, CASE WHEN thumbnail='' THEN body ELSE '' END AS text" : feedColumns +
     ', '+likeCount+' AS likes' +
     ', (SELECT count(*) FROM community_comments WHERE post_id=community_posts.id) AS commentCount';
   const { results } = await db.prepare('SELECT '+columns+' FROM community_posts'+where+' ORDER BY '+(popular?'likes DESC, ':'')+'created_at DESC, id DESC LIMIT ?')

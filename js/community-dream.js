@@ -152,7 +152,7 @@ function beginDreamRoute(route, isPrivate) {
   else communityDream.querySelector('.dream-detail-visual').append(keywords);
   $('#communityReactions').hidden = true;
   const back=$('#communityDreamBack');
-  back.dataset.i18n=isPrivate?'backArchive':'communityBack';
+  back.dataset.i18n=isPrivate?'backArchive':route===archivePublishedRoute?'backPublished':'communityBack';
   back.textContent=tx(back.dataset.i18n);
   setCommunityDreamMessage(communityDreamShareStatus, '');
   setCommunityDreamMessage(communityDreamStatus, 'communityDreamLoading');
@@ -384,7 +384,7 @@ function renderCommunityDreamRoute() {
 
 function backToCommunity() {
   if(dreamEditEntry)closeDreamEditor();
-  else location.hash=activeDreamRoute.startsWith('archive/')?'archive':'community';
+  else location.hash=activeDreamRoute.startsWith('archive/')||activeDreamRoute===archivePublishedRoute?'archive':'community';
 }
 $('#communityDreamBack').onclick = backToCommunity;
 communityDream.addEventListener('cancel', event => {
