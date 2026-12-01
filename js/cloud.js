@@ -132,6 +132,15 @@ if(entryQuery.has('loginFailed')){
 renderSignIn(false);
 addEventListener('pageshow',event=>{if(event.persisted)signInContinue.disabled=false;});
 accountCheck.then(async me=>{
+  if(me?.guestPublishing){
+    guestPublishingAvailable=true;
+    updateCommunityPublishControls();
+    const route=location.hash.slice(1);
+    if(entry.hidden&&route.startsWith('archive/')&&!route.endsWith('/edit')){
+      activeDreamRoute='';
+      renderPrivateDreamRoute(route.slice(8));
+    }
+  }
   if(!me?.available)return;
   if(!me.user||entry.hidden){
     loginLink.hidden=false;

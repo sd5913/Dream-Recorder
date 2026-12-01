@@ -121,7 +121,7 @@ async function changeEngagement(request, db, id, type, user, json) {
   return json({ engagement:await engagement(db,id,user) },type==='comments'?201:200);
 }
 
-export async function handleCommunity(request, url, env, { json, session }) {
+export async function handleCommunity(request, url, env, { json, session, guestCommunitySession, createGuestCommunitySession }) {
   const { pathname } = url;
   const { method } = request;
   const id = pathname.slice(collection.length + 1);
@@ -148,25 +148,32 @@ export async function handleCommunity(request, url, env, { json, session }) {
     ((action==='like'&&(method==='PUT'||method==='DELETE'))||(action==='comments'&&method==='POST'));
   if (!mine && !publish && !withdraw && !interact) return json({ error: 'Not found' }, 404);
   const user = await session(request, env);
-  if (!user) return json({ error: 'Sign in required' }, 401);
-  if (mine) return listPosts(db, url, json, user);
-  if (request.headers.get('origin') !== url.origin) return json({ error: 'Invalid origin' }, 403);
-  if(interact)return changeEngagement(request,db,target,action,user,json);
+  if (!mine && request.headers.get('origin') !== url.origin) return json({ error: 'Invalid origin' }, 403);
+  if(interact)return user ? changeEngagement(request,db,target,action,user,json) : json({ error: 'Sign in required' }, 401);
+  let owner = user || await guestCommunitySession(request, env);
+  if (mine) {
+    if (owner) return listPosts(db, url, json, owner);
+    return json(url.searchParams.has('source') ? { post: null } : { posts: [], nextCursor: null });
+  }
 
   if (withdraw) {
-    const { meta } = await db.prepare('DELETE FROM community_posts WHERE id = ? AND owner_id = ?').bind(id, user.id).run();
+    if (!owner) return json({ error: 'Post not found' }, 404);
+    const { meta } = await db.prepare('DELETE FROM community_posts WHERE id = ? AND owner_id = ?').bind(id, owner.id).run();
     return meta.changes ? json({ withdrawn: true }) : json({ error: 'Post not found' }, 404);
   }
 
   const draft = await readPost(request);
   if (!draft) return json({ error: 'Invalid post' }, 400);
+  owner ||= await createGuestCommunitySession(url, env);
   const postId = crypto.randomUUID(), createdAt = Date.now();
-  const { sourceId, title, text, displayName, mood, thumbnail, showText } = draft;
+  const { sourceId, title, text, mood, thumbnail, showText } = draft;
+  const displayName = user ? draft.displayName : '';
   const excerpt = showText ? Array.from(text.replace(/\s+/gu, ' ')).slice(0, 160).join('') : '';
   const { meta } = await db.prepare(
     'INSERT INTO community_posts (id, owner_id, source_id, title, body, excerpt, display_name, mood, thumbnail, created_at, show_text) ' +
     'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(owner_id, source_id) DO NOTHING'
-  ).bind(postId, user.id, sourceId, title, text, excerpt, displayName, mood, thumbnail, createdAt, Number(showText)).run();
+  ).bind(postId, owner.id, sourceId, title, text, excerpt, displayName, mood, thumbnail, createdAt, Number(showText)).run();
   if (!meta.changes) return json({ error: 'Dream already published' }, 409);
-  return json({ post: { id: postId, sourceId, title, text, excerpt, displayName, mood, thumbnail, createdAt, showText } }, 201);
+  return json({ post: { id: postId, sourceId, title, text, excerpt, displayName, mood, thumbnail, createdAt, showText } }, 201,
+    owner.cookie ? { 'set-cookie': owner.cookie } : {});
 }

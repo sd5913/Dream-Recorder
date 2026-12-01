@@ -1,8 +1,7 @@
 # Dream Recorder
 
-- [Try Dream Recorder with GitHub sign-in or guest access](https://dream-recorder.final-work.workers.dev/) · Cloudflare-hosted app.
-- [GitHub Pages demo](https://sd5913.github.io/Dream-Recorder/) · Published from the `main` branch.
-- https://sd5913.github.io/Dream-Recorder/
+- [Dream Recorder online](https://dream-recorder.final-work.workers.dev/) · Cloudflare app with anonymous guest posting, GitHub sign-in and a shared community.
+- [GitHub Pages demo](https://sd5913.github.io/Dream-Recorder/) · Static version for creating dreams and keeping a browser-local archive. Published from `main`.
 
 Dream Recorder turns a dream into a picture made from its own words. The words follow the outlines of objects and scenes, drift gently, and spring back after touch or drag. Saved dreams can be explored as camera-facing nebulae in a perspective-projected 3D archive.
 
@@ -151,7 +150,7 @@ Run `node --test tests/community.test.mjs` to check the API against SQLite.
 
 Create, My dreams and Community are available from the main navigation. The creation canvas sits above the composer at all widths. A dream opened from the list or the existing 3D sky has its own private detail with selected scene elements and matched words. The edit page updates the title, description and mood of the same archive entry. Published snapshots keep the public text chosen at publication. Settings include Chinese and English, the default archive view, and audio controls.
 
-The community is served by the Worker. Guests can browse public work. A GitHub session is required to publish, like, comment or reply. The publishing form generates a cover from the approved public text. The classroom mode uses simulated data in memory and can be used without credentials.
+The community is served by the Worker. Guests can browse and publish anonymously. To withdraw a guest post, open **My posts** as a guest in the same browser with the community cookie still present. Signed-in authors can publish anonymously or enter a display name. Likes and comments require a GitHub session. The publishing form generates a cover from the approved public text. The classroom mode uses simulated data in memory and can be used without credentials.
 
 Community search matches public titles and visible paragraphs. Open the search field to see the seven-day ranking, which uses the original keyword matcher and counts an element at most once per dream across the 60 most recent public works in that window. Select an element to see those matching works.
 

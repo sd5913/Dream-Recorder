@@ -9,6 +9,7 @@ const myPostsLabel = () => publishWords('我的发布', 'My posts');
 const withdrawLabel = () => publishWords('撤回', 'Withdraw');
 const publishKnown = new Map();
 let publishView = 0;
+let guestPublishingAvailable = false;
 
 const myPostsButton = document.createElement('button');
 myPostsButton.type = 'button';
@@ -21,8 +22,11 @@ function updateCommunityPublishControls() {
   myPostsButton.hidden = !canPublishDream();
   myPostsButton.textContent = myPostsLabel();
 }
-function canPublishDream(){
+function canUseDisplayName(){
   return (typeof classroomActive!=='undefined'&&classroomActive)||(typeof cloudUser!=='undefined'&&Boolean(cloudUser));
+}
+function canPublishDream(){
+  return canUseDisplayName() || guestPublishingAvailable;
 }
 
 function addCommunityPublishAction(card, dream) {
@@ -168,8 +172,14 @@ function showPublishForm(dream, action, view) {
   );
   fields.append(notice,
     labelledPublishField(publishWords('公开标题', 'Public title'), title),
-    labelledPublishField(publishWords('用于画布的公开文字', 'Public words for the artwork'), body),
-    labelledPublishField(publishWords('显示名（选填）', 'Display name (optional)'), name));
+    labelledPublishField(publishWords('用于画布的公开文字', 'Public words for the artwork'), body));
+  if (canUseDisplayName()) {
+    fields.append(labelledPublishField(publishWords('显示名（留空则匿名）', 'Display name (leave blank to post anonymously)'), name));
+  } else {
+    const guestNotice = document.createElement('p');
+    guestNotice.textContent = publishWords('你将以匿名游客发帖。请使用同一浏览器的「我的发布」撤回。', 'You’re posting anonymously as a guest. Use My posts in this browser to withdraw it.');
+    fields.append(guestNotice);
+  }
 
   const showText=document.createElement('input');showText.type='checkbox';
   const label=labelledPublishField(publishWords('同时显示公开正文','Also display the public words as text'),showText);

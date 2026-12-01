@@ -1,14 +1,14 @@
 # Community API
 
-Use the same origin as the Cloudflare Worker. Public reads require no session. The three account operations use the existing GitHub session cookie. Writes require the browser's same-origin request header. All responses are JSON with caching disabled.
+Use the same origin as the Cloudflare Worker. Public reads require no session. Authors can manage posts using a GitHub session or a signed guest cookie issued with the first guest publication. The guest cookie expires in one year. Guest publications use an empty public display name. Likes and comments use the GitHub session. Writes require the browser's same-origin request header. All responses are JSON with caching disabled.
 
 | Method and path | Result |
 | --- | --- |
 | GET /api/community?cursor=… | Public feed with `posts` and `nextCursor`. |
 | GET /api/community/trends | Up to 60 public post IDs and their artwork words from the past seven days. The client counts recognised elements once per dream. |
 | GET /api/community/<id> | Public detail as `{ post, engagement }`. The post includes the words used to render the public canvas. |
-| GET /api/community/mine?cursor=… | The signed-in author's posts, including each private `sourceId`. |
-| GET /api/community/mine?source=… | Signed-in author's publication for an archive entry as `{ post }`; `post` is null if absent. |
+| GET /api/community/mine?cursor=… | The current author's posts, including each private `sourceId`. Returns an empty list without an author session. |
+| GET /api/community/mine?source=… | The current author's publication for an archive entry as `{ post }`. `post` is null if absent. |
 | POST /api/community | Publish the approved snapshot; returns 201 with `{ post }`. An already-published source returns 409. |
 | DELETE /api/community/<id> | Withdraw as author; returns `{ withdrawn: true }`. Unknown or other-author IDs return 404. |
 | PUT /api/community/<id>/like | Set the signed-in account's like. Returns updated `engagement`. |

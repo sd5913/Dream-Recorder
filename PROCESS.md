@@ -192,3 +192,7 @@ Status: local handoff; not committed, pushed, merged or deployed. Based on main 
 - Made the community cards more compact in two columns, enlarged the responsive canvas surfaces, and updated the sky drawer with the shared controls and a seeded star-field background.
 - Replaced separated ambience phrases with overlapping notes scheduled by the audio clock. Touch notes and the independent ambience level remain available.
 - Removed the enclosing sky frame. The background reaches the viewport edges and keyboard focus is indicated in the details strip.
+- Made archive captions independent of cover sizing so mobile browsers keep each title, saved date and mood visible.
+- Explained the handoff to the Cloudflare community on the static GitHub Pages demo.
+- Set “A door at night” as the studio’s initial canvas in both languages.
+- Enabled anonymous guest publishing and withdrawal from the same browser on the Worker.

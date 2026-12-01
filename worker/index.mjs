@@ -1,7 +1,7 @@
 import { handleCommunity } from './community.mjs';
 
 const encoder = new TextEncoder();
-const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers } });
 const cookies = request => Object.fromEntries((request.headers.get('cookie') || '').split(';').map(x => x.trim().split('=').map(decodeURIComponent)).filter(x => x.length === 2));
 const secure = url => url.protocol === 'https:' ? '; Secure' : '';
 const cookie = (name, value, url, maxAge) => `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure(url)}`;
@@ -23,6 +23,17 @@ async function session(request, env) {
   const signature = await sign(pieces.slice(0, -1).join('.'), env.SESSION_SECRET);
   if (signature !== pieces.at(-1)) return null;
   return { id, login: pieces.length === 4 ? githubLogin(pieces[2]) : null };
+}
+async function guestCommunitySession(request, env) {
+  const raw = cookies(request).dream_community_guest;
+  const match = raw?.match(/^(guest:[A-Za-z0-9_-]{32})\.([A-Za-z0-9_-]{43})$/);
+  if (!match || await sign(match[1], env.SESSION_SECRET) !== match[2]) return null;
+  return { id: match[1] };
+}
+async function createGuestCommunitySession(url, env) {
+  const id = `guest:${random()}`;
+  const value = `${id}.${await sign(id, env.SESSION_SECRET)}`;
+  return { id, cookie: cookie('dream_community_guest', value, url, 365 * 86400) };
 }
 // Older session cookies only contain the ID. A failed profile lookup leaves the session usable.
 async function lookupLogin(id) {
@@ -78,11 +89,11 @@ export default {
       if (url.pathname === '/api/me' && request.method === 'GET') {
         const user = await session(request, env);
         if (user && !user.login) user.login = await lookupLogin(user.id);
-        return json({ user, available: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET) });
+        return json({ user, available: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET), guestPublishing: true });
       }
       if (url.pathname === '/api/auth/logout' && request.method === 'POST') return new Response(null, { status: 204, headers: { 'set-cookie': cookie('dream_session', '', url, 0), 'cache-control': 'no-store' } });
       if (url.pathname === '/api/community' || url.pathname.startsWith('/api/community/')) {
-        return await handleCommunity(request, url, env, { json, session });
+        return await handleCommunity(request, url, env, { json, session, guestCommunitySession, createGuestCommunitySession });
       }
       if (url.pathname === '/api/archive') {
         const user = await session(request, env);

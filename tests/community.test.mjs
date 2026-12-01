@@ -23,11 +23,13 @@ function setup() {
       };
     } };
   } };
-  return (route, { method = 'GET', account, body, from = origin } = {}) => {
+  return (route, { method = 'GET', account, guestCookie, body, from = origin } = {}) => {
     const headers = { origin: from };
+    if (guestCookie) headers.cookie = guestCookie;
     if (account) {
       const value = account + '.' + (Date.now() + 60000);
-      headers.cookie = 'dream_session=' + value + '.' + createHmac('sha256', secret).update(value).digest('base64url');
+      const accountCookie = 'dream_session=' + value + '.' + createHmac('sha256', secret).update(value).digest('base64url');
+      headers.cookie = [headers.cookie, accountCookie].filter(Boolean).join('; ');
     }
     if (body) headers['content-type'] = 'application/json';
     return worker.fetch(new Request(origin + route, { method, headers, body: body && JSON.stringify(body) }), { DB, SESSION_SECRET: secret });
@@ -39,7 +41,6 @@ const dream = { sourceId: 'archive-1', title: 'Moon at sea', text: 'A moon was f
 test('only the explicit snapshot is public and only its owner can withdraw it', async () => {
   const request = setup();
   const publish = (account, body = dream, from) => request(path, { account, body, from, method: 'POST' });
-  assert.equal((await publish(undefined)).status, 401);
   assert.equal((await publish('101', dream, 'https://other.example')).status, 403);
   assert.equal((await publish('101', { ...dream, thumbnail: 'https://other.example/image.png' })).status, 400);
   assert.equal((await publish('101', { ...dream, text: 'x'.repeat(10001) })).status, 400);
@@ -54,13 +55,37 @@ test('only the explicit snapshot is public and only its owner can withdraw it', 
   assert.equal(detail.post.sourceId, undefined);
   assert.equal(detail.post.ownerId, undefined);
   assert.equal(detail.post.privateField, undefined);
-  assert.equal((await request(path + '/mine')).status, 401);
+  assert.deepEqual(await (await request(path + '/mine')).json(), { posts: [], nextCursor: null });
   assert.equal((await (await request(path + '/mine?source=archive-1', { account: '101' })).json()).post.id, post.id);
   assert.equal((await (await request(path + '/mine?source=archive-1', { account: '202' })).json()).post, null);
   assert.equal((await request(path + '/' + post.id, { method: 'DELETE', account: '202' })).status, 404);
   assert.equal((await request(path + '/' + post.id, { method: 'DELETE', account: '101' })).status, 200);
   assert.equal((await request(path + '/' + post.id)).status, 404);
   assert.deepEqual((await (await request(path)).json()).posts, []);
+});
+
+test('guests publish anonymously and only their browser can manage the post', async () => {
+  const request = setup();
+  const draft = { method: 'POST', body: dream };
+  assert.equal((await request(path, { ...draft, from: 'https://other.example' })).status, 403);
+  const created = await request(path, draft);
+  assert.equal(created.status, 201);
+  const setCookie = created.headers.get('set-cookie');
+  assert.match(setCookie, /^dream_community_guest=.*; HttpOnly; SameSite=Lax;.*; Secure$/);
+  const guestCookie = setCookie.split(';')[0];
+  const { post } = await created.json();
+  const detail = path + '/' + post.id;
+  assert.equal(post.displayName, '');
+  assert.equal((await (await request(detail)).json()).post.displayName, '');
+  assert.equal((await request(path, { ...draft, guestCookie })).status, 409);
+  assert.equal((await (await request(path + '/mine?source=archive-1', { guestCookie })).json()).post.id, post.id);
+  assert.equal((await (await request(path + '/mine?source=archive-1', { guestCookie, account: '101' })).json()).post, null);
+  assert.equal((await request(detail + '/comments', { method: 'POST', guestCookie, body: { text: 'Reply' } })).status, 401);
+  assert.equal((await request('/api/archive', { guestCookie })).status, 401);
+  assert.equal((await request(detail, { method: 'DELETE' })).status, 404);
+  assert.equal((await request(detail, { method: 'DELETE', guestCookie: guestCookie + 'x' })).status, 404);
+  assert.equal((await request(detail, { method: 'DELETE', guestCookie, from: 'https://other.example' })).status, 403);
+  assert.equal((await request(detail, { method: 'DELETE', guestCookie })).status, 200);
 });
 
 test('engagement requires a session and excludes private identifiers and hidden excerpts', async()=>{
