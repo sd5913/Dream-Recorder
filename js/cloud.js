@@ -65,6 +65,7 @@ async function checkAccount(){
 }
 async function loadAccountArchive(me){
   cloudUser=me.user;
+  if(typeof renderProfile==='function')renderProfile();
   renderCommunityActivity();
   const cacheKey='dream-recorder-user-'+cloudUser.id;
   const cached=readLocal(cacheKey);

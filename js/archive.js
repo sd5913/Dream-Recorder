@@ -11,6 +11,30 @@ function archiveEntries(){
   const present=new Set(entries.map(a=>a.text+'\n'+a.emo));
   return entries.concat(archiveExamples.filter(a=>!present.has(a.text+'\n'+a.emo)));
 }
+function normaliseDreamTags(value){
+  const values=Array.isArray(value)?value:String(value||'').split(/[,，、;]/u);
+  return [...new Set(values.map(tag=>String(tag).trim().replace(/\s+/gu,' ').slice(0,32)).filter(Boolean))].slice(0,8);
+}
+let archiveQuery='',archiveMoodFilter='',archiveTagFilter='',archiveFrom='',archiveTo='';
+function visibleArchiveEntries(){
+  const query=archiveQuery.toLocaleLowerCase();
+  const from=archiveFrom?new Date(archiveFrom+'T00:00:00').getTime():-Infinity;
+  const to=archiveTo?new Date(archiveTo+'T23:59:59.999').getTime():Infinity;
+  return archiveEntries().filter(entry=>{
+    if(archiveListFilter==='mine'&&entry._preset)return false;
+    if(archiveMoodFilter&&entry.emo!==archiveMoodFilter)return false;
+    if(archiveTagFilter&&!normaliseDreamTags(entry.tags).includes(archiveTagFilter))return false;
+    if(query&&!`${archiveEntryTitle(entry)} ${entry.text} ${normaliseDreamTags(entry.tags).join(' ')}`.toLocaleLowerCase().includes(query))return false;
+    if((archiveFrom||archiveTo)&&(!Number.isFinite(entry.ts)||entry.ts<from||entry.ts>to))return false;
+    return true;
+  });
+}
+function refreshArchiveTagOptions(){
+  const select=$('#archiveTagFilter');if(!select)return;
+  const selected=archiveTagFilter,tags=[...new Set(archiveEntries().flatMap(entry=>normaliseDreamTags(entry.tags)))].sort((a,b)=>a.localeCompare(b,LANG));
+  select.replaceChildren(new Option(tx('allTags'),''),...tags.map(tag=>new Option(tag,tag)));
+  select.value=tags.includes(selected)?selected:'';archiveTagFilter=select.value;
+}
 function removeArchiveEntry(a){
   if(a._preset)return false;
   if(typeof classroomActive!=='undefined'&&classroomActive){classroomArchive=classroomArchive.filter(entry=>entry.id!==a.id);return true;}
@@ -53,10 +77,11 @@ function snap(words=parts,fontRatio=fontPx/U){
 }
 function save(text,emo,onSaved){
   const shape=typeof dreamShape==='function'?dreamShape():null;
-  const item={id:Date.now()+'-'+Math.random().toString(36).slice(2,8),text,emo,ts:Date.now(),thumb:snap(),thumbVersion:2,shape};
-  if(typeof classroomActive!=='undefined'&&classroomActive){classroomArchive=[item,...classroomArchive].slice(0,24);renderArchive();if(onSaved)onSaved(item);else toast(tx('saved'));return true;}
+  const item={id:Date.now()+'-'+Math.random().toString(36).slice(2,8),text,emo,ts:Date.now(),tags:normaliseDreamTags($('#createDreamTags')?.value),thumb:snap(),thumbVersion:2,shape};
+  if(typeof classroomActive!=='undefined'&&classroomActive){classroomArchive=[item,...classroomArchive].slice(0,24);$('#createDreamTags').value='';renderArchive();if(onSaved)onSaved(item);else toast(tx('saved'));return true;}
   const next=[item,...archive].slice(0,24);
   const result=persist(next);if(!result){toast(tx('saveFail'));return false;}
+  $('#createDreamTags').value='';
   renderArchive();if(onSaved)onSaved(archive[0]);
   if(!onSaved||result!=='saved')toast(tx(result));
   return true;
@@ -80,6 +105,7 @@ function updateArchiveEntry(entry,changes){
 }
 function renderArchive(){
   const entries=archiveEntries();$('#archN').textContent=entries.length;
+  refreshArchiveTagOptions();
   const filters=$('#archiveFilters');
   const publishedButton=filters.querySelector('[data-filter="published"]');
   publishedButton.hidden=!canPublishDream();
@@ -93,11 +119,13 @@ function renderArchive(){
   const dateFormat=new Intl.DateTimeFormat(document.documentElement.lang,{dateStyle:'medium'});
   if(archiveListFilter==='published')renderPublishedArchive(g,dateFormat);
   else{
-    const visibleEntries=archiveListFilter==='mine'?entries.filter(entry=>!entry._preset):entries;
+    const visibleEntries=visibleArchiveEntries();
     if(!visibleEntries.length)archiveMessage(g,archiveListFilter==='mine'?'noPersonalDreams':'empty');
     for(const entry of visibleEntries)g.append(makeArchiveCard(entry,dateFormat));
   }
   if(typeof renderSampleChoices==='function')renderSampleChoices();
+  if(typeof renderCalendar==='function')renderCalendar();
+  if(typeof renderProfile==='function')renderProfile();
 }
 function archiveMessage(grid,label){
   const status=document.createElement('p');status.className='empty';status.setAttribute('role','status');status.textContent=tx(label);grid.append(status);
@@ -125,6 +153,8 @@ function makeArchiveCard(a,dateFormat,published=false){
     m.append(date,mood);
     const title=document.createElement('strong');title.className='card-title';title.textContent=archiveEntryTitle(a);
     body.append(title,m);
+    const tags=normaliseDreamTags(a.tags);
+    if(tags.length){const list=document.createElement('span');list.className='archive-card-tags';for(const tag of tags){const chip=document.createElement('span');chip.textContent=tag;list.append(chip);}body.append(list);}
     b.append(art,body);
     w.append(b);
     if(!a._preset){
