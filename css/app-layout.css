@@ -129,11 +129,21 @@ body:not([data-page="create"]) #ui { visibility:hidden; }
 .profile-archive-link { justify-self:start; display:inline-flex; align-items:center; min-height:38px; padding-inline:12px; border:1px solid var(--app-line); border-radius:9px; color:var(--app-accent); text-decoration:none; }
 .ai-consent { display:flex; align-items:flex-start; gap:8px; margin:10px 0; color:#c9bed8; font-size:12px; }
 .ai-consent input { margin-top:3px; }
-#analyzeDream { min-height:36px; padding:5px 10px; border:1px solid #675381; border-radius:8px; color:var(--app-accent); background:#211a2e; }
-#analyzeDream:disabled { opacity:.55; }
+#startDreamAnalysis { min-height:36px; padding:5px 10px; border:1px solid #675381; border-radius:8px; color:var(--app-accent); background:#211a2e; }
+#startDreamAnalysis:disabled { opacity:.55; }
 #dreamAnalysisStatus { color:#d8c8e8; }
 #dreamAnalysisStatus:empty { display:none; }
 .dream-analysis-result { margin-top:10px; padding:12px; border-left:2px solid #a782ce; color:#e2d7ed; background:#171322; white-space:pre-wrap; line-height:1.7; }
+.dream-analysis-result h4 { margin:4px 0 6px; color:#e9daf7; font-size:13px; }
+.dream-analysis-result p { margin:0 0 12px; }
+#dreamAnalysisQuestions { display:grid; gap:9px; margin:0 0 12px; }
+#dreamAnalysisQuestions[hidden] { display:none; }
+#dreamAnalysisQuestions label { display:grid; gap:5px; color:#d8c8e8; font-size:12px; }
+#dreamAnalysisQuestions textarea { box-sizing:border-box; width:100%; min-height:60px; padding:8px; border:1px solid #493a58; border-radius:8px; color:var(--fg); background:#12101c; font:inherit; resize:vertical; }
+.analysis-actions { display:flex; flex-wrap:wrap; gap:7px; }
+.analysis-actions .tbtn,#restartDreamAnalysis { min-height:34px; padding:4px 9px; border:1px solid #675381; border-radius:8px; color:var(--app-accent); background:#211a2e; }
+#restartDreamAnalysis { margin-top:10px; }
+.analysis-actions .tbtn:disabled { opacity:.55; }
 .page-description { margin:7px 0 14px; color:#b7acc8; }
 .archive-card { display:flex; flex-direction:column; min-width:0; background:#191523; border:1px solid var(--app-line); border-radius:12px; overflow:hidden; }
 .archive-card:hover,.archive-card:focus-within { border-color:#675381; }
