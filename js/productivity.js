@@ -84,47 +84,59 @@ $('#archiveClearSearch').onclick=()=>{archiveQuery=archiveMoodFilter=archiveTagF
 const analysisSessions=new Map();let analysisEntryId='';
 function analysisContext(entry){return JSON.stringify({text:entry.text,mood:entry.emo,tags:normaliseDreamTags(entry.tags)});}
 function renderAnalysisSession(entry,session){
-  $('#dreamAnalysisReading').textContent=session.reading||'';
+  const reading=session.stage==='refined'?session.finalReading:session.reading;
+  const paragraphs=reading?[reading.thread,...reading.moments.map(moment=>moment.detail+' — '+moment.possibility),reading.emotionalArc,reading.interpretation]:[];
+  $('#dreamAnalysisReading').replaceChildren(...paragraphs.map(text=>{
+    const paragraph=document.createElement('p');
+    paragraph.className='analysis-reading-block';
+    paragraph.textContent=text;
+    return paragraph;
+  }));
   $('#dreamAnalysisResult').hidden=session.stage==='idle';
   $('#startDreamAnalysis').hidden=session.stage!=='idle';
-  $('#analysisFinal').hidden=session.stage!=='refined';
-  $('#dreamAnalysisFinalReading').textContent=session.finalReading||'';
   const questions=$('#dreamAnalysisQuestions');questions.replaceChildren();
-  for(const [index,question] of (session.questions||[]).entries()){
-    const label=document.createElement('label'),caption=document.createElement('span'),area=document.createElement('textarea');
-    caption.textContent=question;area.rows=2;area.maxLength=500;area.placeholder=tx('answerPlaceholder');area.value=session.answers?.[index]||'';
-    area.setAttribute('aria-label',question);
-    area.addEventListener('input',()=>{session.answers[index]=area.value;$('#refineDreamAnalysis').disabled=!$('#aiConsent').checked||!session.answers.some(answer=>answer.trim());});
-    label.append(caption,area);questions.append(label);
+  for(const [index,item] of session.questions.entries()){
+    const group=document.createElement('fieldset'),caption=document.createElement('legend');
+    caption.textContent=item.question;
+    group.append(caption);
+    for(const choice of item.choices){
+      const label=document.createElement('label'),radio=document.createElement('input'),description=document.createElement('span');
+      label.className='analysis-choice';
+      radio.type='radio';
+      radio.name='analysis-choice-'+index;
+      radio.checked=session.answers[index]===choice;
+      radio.onchange=()=>{session.answers[index]=choice;$('#refineDreamAnalysis').disabled=!$('#aiConsent').checked;};
+      description.textContent=choice;
+      label.append(radio,description);
+      group.append(label);
+    }
+    questions.append(group);
   }
-  const canAnswer=session.stage==='draft'&&(session.questions||[]).length>0;
-  questions.hidden=!canAnswer;
-  $('.analysis-actions').hidden=session.stage!=='draft';
+  $('#analysisSupplements').hidden=session.stage!=='draft'||!session.questions.length;
   $('#refineDreamAnalysis').disabled=!$('#aiConsent').checked||!(session.answers||[]).some(answer=>answer.trim());
-  if(session.stage==='refined'){$('#dreamAnalysisQuestions').hidden=true;$('.analysis-actions').hidden=true;}
 }
-function requestAnalysis(stage,entry,answers=[]){
+function requestAnalysis(stage,entry,answers,firstReading){
   const payload={action:stage,text:entry.text,mood:entry.emo,tags:normaliseDreamTags(entry.tags)};
-  if(stage==='refine')payload.answers=answers;
+  if(stage==='refine'){payload.answers=answers;payload.firstReading=firstReading;}
   return fetch('/api/analyze',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
 }
 async function sendAnalysis(stage,entry,session){
   if(!$('#aiConsent').checked)return;
   const status=$('#dreamAnalysisStatus'),button=stage==='start'?$('#startDreamAnalysis'):$('#refineDreamAnalysis');
   button.disabled=true;status.textContent=tx(stage==='start'?'aiLoading':'aiRefining');
-  const answers=(session.questions||[]).map((question,index)=>({question,answer:(session.answers?.[index]||'').trim()})).filter(item=>item.answer);
+  const answers=session.questions.map((item,index)=>({question:item.question,answer:session.answers[index]})).filter(item=>item.answer);
   try{
-    const response=await requestAnalysis(stage,entry,answers);
-    if(analysisEntryId!==entry.id)return;
+    const response=await requestAnalysis(stage,entry,answers,session.reading);
+    if(analysisEntryId!==entry.id||analysisSessions.get(entry.id)!==session)return;
     if(response.status===401){status.textContent=tx('aiRequiresLogin');return;}
     if(response.status===429){status.textContent=tx('aiRateLimit');return;}
     if(!response.ok)throw new Error('analysis unavailable');
     const result=await response.json();
-    if(typeof result.reading!=='string'||!result.reading.trim())throw new Error('invalid analysis');
+    if(!result.reading?.thread||!Array.isArray(result.reading.moments))throw new Error('invalid analysis');
     if(stage==='start'){
-      session.reading=result.reading.trim();session.questions=Array.isArray(result.questions)?result.questions.filter(question=>typeof question==='string'&&question.trim()).slice(0,3):[];
+      session.reading=result.reading;session.questions=Array.isArray(result.supplements)?result.supplements:[];
       session.answers=session.questions.map(()=> '');session.stage='draft';
-    }else{session.finalReading=result.reading.trim();session.stage='refined';}
+    }else{session.finalReading=result.reading;session.stage='refined';}
     renderAnalysisSession(entry,session);status.textContent='';
   }catch{if(analysisEntryId===entry.id)status.textContent=tx('aiUnavailable');}
   finally{if(analysisEntryId===entry.id){button.disabled=stage==='start'?!$('#aiConsent').checked:!$('#aiConsent').checked||!(session.answers||[]).some(answer=>answer.trim());}}
@@ -134,6 +146,8 @@ $('#aiConsent').onchange=event=>{
   $('#startDreamAnalysis').disabled=!event.target.checked;
   $('#refineDreamAnalysis').disabled=!event.target.checked||!session||!(session.answers||[]).some(answer=>answer.trim());
 };
+$('#openDreamAnalysis').onclick=()=>$('#dreamAnalysisDialog').showModal();
+$('#closeDreamAnalysis').onclick=()=>$('#dreamAnalysisDialog').close();
 function prepareDreamAnalysis(entry){
   analysisEntryId=entry.id;
   let session=analysisSessions.get(entry.id);
@@ -145,7 +159,6 @@ function prepareDreamAnalysis(entry){
     if(!session.answers.some(answer=>answer.trim())){$('#dreamAnalysisStatus').textContent=tx('aiNeedAnswer');return;}
     sendAnalysis('refine',entry,session);
   };
-  $('#skipAnalysisQuestions').onclick=()=>{$('#dreamAnalysisQuestions').hidden=true;$('.analysis-actions').hidden=true;};
   $('#restartDreamAnalysis').onclick=()=>{analysisSessions.delete(entry.id);prepareDreamAnalysis(entry);};
 }
 function refreshProductivityLanguage(){
