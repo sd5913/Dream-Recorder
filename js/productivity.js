@@ -5,7 +5,7 @@ Object.assign(STR.zh,{
   profileTitle:'个人中心',profileIntro:'看看你记录梦境的节奏与主题。',profileThemes:'常见情绪与主题',openArchive:'打开我的梦境',guestProfile:'游客 · 此浏览器',cloudProfile:'GitHub 云端档案',
   totalDreams:'记录总数',recordingStreak:'连续记录',commonMood:'常见情绪',tagCount:'使用标签',calendarWeekdays:['日','一','二','三','四','五','六'],dayDreamCount:n=>`${n} 条梦境`,
   archiveSearch:'搜索我的梦境',allMoods:'所有情绪',allTags:'所有标签',dateFrom:'开始日期',dateTo:'结束日期',clearFilters:'清除筛选',moodTags:'情绪与主题标签',tagsPlaceholder:'用逗号分隔，例如：飞行、焦虑、家人',
-  aiAnalysis:'AI 梦境分析',aiPrivacy:'分析前请确认：这条梦境文字将发送到 Cloudflare Workers AI，可能产生服务用量费用；分析结果不会保存。',aiConsent:'我同意将这条梦境发送给 AI 分析',analyzeDream:'分析这条梦',aiLoading:'正在整理这条梦境的线索…',aiUnavailable:'分析服务暂不可用，请稍后再试。',aiRequiresLogin:'AI 分析目前需要登录账号。',aiRateLimit:'今天的分析次数已用完，请明天再试。',aiDisclaimer:'这是一种自我探索的阅读方式，不是心理诊断。',
+  aiAnalysis:'AI 梦境分析',aiPrivacy:'初读会发送这条梦境；深化时还会发送你填写的回答。内容会发送到 Cloudflare Workers AI，可能产生用量费用，结果不会保存。每天最多 10 次模型请求。',aiConsent:'我同意将这条梦境及填写的回答发送给 AI',startAnalysis:'开始初读',firstReading:'初步阅读',analysisQuestions:'可以继续想想',deepenAnalysis:'根据回答深化',skipQuestions:'只看初读',refinedReading:'结合你的回答',restartAnalysis:'重新开始',answerPlaceholder:'写下你自己的联想（可选）',aiLoading:'正在整理这条梦境的线索…',aiRefining:'正在结合你的回答…',aiUnavailable:'分析服务暂不可用，请稍后再试。',aiRequiresLogin:'AI 分析目前需要登录账号。',aiRateLimit:'今天的模型请求次数已用完，请明天再试。',aiNeedAnswer:'至少回答一个问题，才能继续深化。',aiDisclaimer:'这是一种自我探索的阅读方式，不是心理诊断。',
   weekdayShort:['日','一','二','三','四','五','六']
 });
 Object.assign(STR.en,{
@@ -13,7 +13,7 @@ Object.assign(STR.en,{
   profileTitle:'Profile',profileIntro:'See the rhythm and themes in your dream journal.',profileThemes:'Frequent moods and themes',openArchive:'Open my dreams',guestProfile:'Guest · this browser',cloudProfile:'GitHub cloud archive',
   totalDreams:'Dreams recorded',recordingStreak:'Current streak',commonMood:'Common mood',tagCount:'Tags used',calendarWeekdays:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],dayDreamCount:n=>`${n} ${n===1?'dream':'dreams'}`,
   archiveSearch:'Search my dreams',allMoods:'All moods',allTags:'All tags',dateFrom:'From date',dateTo:'To date',clearFilters:'Clear filters',moodTags:'Mood and theme tags',tagsPlaceholder:'Separate with commas, e.g. flying, anxious, family',
-  aiAnalysis:'AI dream analysis',aiPrivacy:'Before analysis: this dream text will be sent to Cloudflare Workers AI and may incur usage charges. The result will not be saved.',aiConsent:'I agree to send this dream for AI analysis',analyzeDream:'Analyse this dream',aiLoading:'Reflecting on this dream…',aiUnavailable:'Analysis is unavailable right now. Please try again.',aiRequiresLogin:'AI analysis currently requires a signed-in account.',aiRateLimit:'You have reached today’s analysis limit. Try again tomorrow.',aiDisclaimer:'A prompt for self-reflection, not a psychological diagnosis.',
+  aiAnalysis:'AI dream analysis',aiPrivacy:'The first reading sends this dream. Deepening also sends your answers to Cloudflare Workers AI. Usage charges may apply, and results are not saved. Up to 10 model requests per day.',aiConsent:'I agree to send this dream and my answers to AI',startAnalysis:'Start a first reading',firstReading:'First reading',analysisQuestions:'Questions to explore',deepenAnalysis:'Deepen with my answers',skipQuestions:'Keep the first reading',refinedReading:'With your reflections',restartAnalysis:'Start over',answerPlaceholder:'Add your own association (optional)',aiLoading:'Reading the details of this dream…',aiRefining:'Connecting your reflections…',aiUnavailable:'Analysis is unavailable right now. Please try again.',aiRequiresLogin:'AI analysis currently requires a signed-in account.',aiRateLimit:'You have used today’s model request limit. Try again tomorrow.',aiNeedAnswer:'Answer at least one question to continue.',aiDisclaimer:'A prompt for self-reflection, not a psychological diagnosis.',
   weekdayShort:['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
 });
 
@@ -81,22 +81,72 @@ $('#archiveFrom').onchange=event=>{archiveFrom=event.target.value;renderArchive(
 $('#archiveTo').onchange=event=>{archiveTo=event.target.value;renderArchive();};
 $('#archiveClearSearch').onclick=()=>{archiveQuery=archiveMoodFilter=archiveTagFilter=archiveFrom=archiveTo='';for(const id of ['archiveQuery','archiveMoodFilter','archiveTagFilter','archiveFrom','archiveTo'])$('#'+id).value='';renderArchive();};
 
-$('#aiConsent').onchange=event=>{$('#analyzeDream').disabled=!event.target.checked;};
-let analysisEntryId='';
+const analysisSessions=new Map();let analysisEntryId='';
+function analysisContext(entry){return JSON.stringify({text:entry.text,mood:entry.emo,tags:normaliseDreamTags(entry.tags)});}
+function renderAnalysisSession(entry,session){
+  $('#dreamAnalysisReading').textContent=session.reading||'';
+  $('#dreamAnalysisResult').hidden=session.stage==='idle';
+  $('#startDreamAnalysis').hidden=session.stage!=='idle';
+  $('#analysisFinal').hidden=session.stage!=='refined';
+  $('#dreamAnalysisFinalReading').textContent=session.finalReading||'';
+  const questions=$('#dreamAnalysisQuestions');questions.replaceChildren();
+  for(const [index,question] of (session.questions||[]).entries()){
+    const label=document.createElement('label'),caption=document.createElement('span'),area=document.createElement('textarea');
+    caption.textContent=question;area.rows=2;area.maxLength=500;area.placeholder=tx('answerPlaceholder');area.value=session.answers?.[index]||'';
+    area.setAttribute('aria-label',question);
+    area.addEventListener('input',()=>{session.answers[index]=area.value;$('#refineDreamAnalysis').disabled=!$('#aiConsent').checked||!session.answers.some(answer=>answer.trim());});
+    label.append(caption,area);questions.append(label);
+  }
+  const canAnswer=session.stage==='draft'&&(session.questions||[]).length>0;
+  questions.hidden=!canAnswer;
+  $('.analysis-actions').hidden=session.stage!=='draft';
+  $('#refineDreamAnalysis').disabled=!$('#aiConsent').checked||!(session.answers||[]).some(answer=>answer.trim());
+  if(session.stage==='refined'){$('#dreamAnalysisQuestions').hidden=true;$('.analysis-actions').hidden=true;}
+}
+function requestAnalysis(stage,entry,answers=[]){
+  const payload={action:stage,text:entry.text,mood:entry.emo,tags:normaliseDreamTags(entry.tags)};
+  if(stage==='refine')payload.answers=answers;
+  return fetch('/api/analyze',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
+}
+async function sendAnalysis(stage,entry,session){
+  if(!$('#aiConsent').checked)return;
+  const status=$('#dreamAnalysisStatus'),button=stage==='start'?$('#startDreamAnalysis'):$('#refineDreamAnalysis');
+  button.disabled=true;status.textContent=tx(stage==='start'?'aiLoading':'aiRefining');
+  const answers=(session.questions||[]).map((question,index)=>({question,answer:(session.answers?.[index]||'').trim()})).filter(item=>item.answer);
+  try{
+    const response=await requestAnalysis(stage,entry,answers);
+    if(analysisEntryId!==entry.id)return;
+    if(response.status===401){status.textContent=tx('aiRequiresLogin');return;}
+    if(response.status===429){status.textContent=tx('aiRateLimit');return;}
+    if(!response.ok)throw new Error('analysis unavailable');
+    const result=await response.json();
+    if(typeof result.reading!=='string'||!result.reading.trim())throw new Error('invalid analysis');
+    if(stage==='start'){
+      session.reading=result.reading.trim();session.questions=Array.isArray(result.questions)?result.questions.filter(question=>typeof question==='string'&&question.trim()).slice(0,3):[];
+      session.answers=session.questions.map(()=> '');session.stage='draft';
+    }else{session.finalReading=result.reading.trim();session.stage='refined';}
+    renderAnalysisSession(entry,session);status.textContent='';
+  }catch{if(analysisEntryId===entry.id)status.textContent=tx('aiUnavailable');}
+  finally{if(analysisEntryId===entry.id){button.disabled=stage==='start'?!$('#aiConsent').checked:!$('#aiConsent').checked||!(session.answers||[]).some(answer=>answer.trim());}}
+}
+$('#aiConsent').onchange=event=>{
+  const session=analysisSessions.get(analysisEntryId);
+  $('#startDreamAnalysis').disabled=!event.target.checked;
+  $('#refineDreamAnalysis').disabled=!event.target.checked||!session||!(session.answers||[]).some(answer=>answer.trim());
+};
 function prepareDreamAnalysis(entry){
-  analysisEntryId=entry.id;$('#aiConsent').checked=false;$('#analyzeDream').disabled=true;$('#dreamAnalysisStatus').textContent='';$('#dreamAnalysisResult').hidden=true;$('#dreamAnalysisResult').textContent='';
-  $('#analyzeDream').onclick=async()=>{
-    if(!$('#aiConsent').checked)return;
-    const button=$('#analyzeDream'),status=$('#dreamAnalysisStatus');button.disabled=true;status.textContent=tx('aiLoading');
-    try{
-      const response=await fetch('/api/analyze',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({text:entry.text,mood:entry.emo,tags:normaliseDreamTags(entry.tags)})});
-      if(response.status===401){status.textContent=tx('aiRequiresLogin');return;}
-      if(response.status===429){status.textContent=tx('aiRateLimit');return;}
-      if(!response.ok)throw new Error('analysis unavailable');
-      const result=await response.json(),box=$('#dreamAnalysisResult');box.textContent=result.analysis+'\n\n'+tx('aiDisclaimer');box.hidden=false;status.textContent='';
-    }catch{status.textContent=tx('aiUnavailable');}
-    finally{if(analysisEntryId===entry.id)button.disabled=!$('#aiConsent').checked;}
+  analysisEntryId=entry.id;
+  let session=analysisSessions.get(entry.id);
+  if(!session||session.context!==analysisContext(entry)){session={context:analysisContext(entry),stage:'idle',reading:'',questions:[],answers:[],finalReading:''};analysisSessions.set(entry.id,session);}
+  $('#aiConsent').checked=false;$('#startDreamAnalysis').disabled=true;$('#refineDreamAnalysis').disabled=true;$('#dreamAnalysisStatus').textContent='';
+  renderAnalysisSession(entry,session);
+  $('#startDreamAnalysis').onclick=()=>sendAnalysis('start',entry,session);
+  $('#refineDreamAnalysis').onclick=()=>{
+    if(!session.answers.some(answer=>answer.trim())){$('#dreamAnalysisStatus').textContent=tx('aiNeedAnswer');return;}
+    sendAnalysis('refine',entry,session);
   };
+  $('#skipAnalysisQuestions').onclick=()=>{$('#dreamAnalysisQuestions').hidden=true;$('.analysis-actions').hidden=true;};
+  $('#restartDreamAnalysis').onclick=()=>{analysisSessions.delete(entry.id);prepareDreamAnalysis(entry);};
 }
 function refreshProductivityLanguage(){
   const mood=$('#archiveMoodFilter'),selected=mood.value;
