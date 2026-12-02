@@ -53,10 +53,11 @@ let archiveScroll=0, appSection='', resumeSky=false, studioSized=false;
 function renderAppRoute(){
   const route=location.hash.slice(1);
   if(archivePublishedRoute!==route)archivePublishedRoute='';
-  const section=route.startsWith('archive')?'archive':route.startsWith('community')?'community':'create';
+  const section=route.startsWith('archive')?'archive':route.startsWith('community')?'community':route.startsWith('calendar')?'calendar':route.startsWith('profile')?'profile':'create';
   const frontPublic=section==='community'&&!$('#entry').hidden;
   document.body.classList.toggle('public-route',frontPublic);
   document.body.dataset.page=section;
+  renderProductivityRoute(section);
   const privateEntry=route.startsWith('archive/');
   $('#ui').inert=!$('#entry').hidden||section!=='create';
   if($('#entry').hidden&&!studioSized){
@@ -100,6 +101,8 @@ function refreshAppLanguage(){
     communityFeed.hidden=true;
     renderCommunityFeedRoute();
   }
+  if(route==='calendar')renderCalendar();
+  if(route==='profile')renderProfile();
   if(route.startsWith('community/'))renderCommunityDreamRoute();
 }
 for(const link of document.querySelectorAll('#appNav a')){

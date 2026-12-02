@@ -87,6 +87,53 @@ body:not([data-page="create"]) #ui { visibility:hidden; }
 .archive-filters { display:flex; flex-wrap:wrap; gap:5px; align-items:center; }
 .archive-filters .tbtn { border:1px solid var(--app-line); border-radius:18px; background:var(--app-panel); }
 .archive-filters [aria-pressed="true"] { border-color:#9b79bf; color:var(--app-accent); }
+.archive-search { display:flex; flex-wrap:wrap; gap:6px; width:100%; margin:6px 0 9px; }
+.archive-search :is(input,select) { min-width:0; min-height:36px; box-sizing:border-box; padding:5px 8px; border:1px solid var(--app-line); border-radius:8px; background:var(--app-panel); color:var(--fg); font:inherit; }
+.archive-search #archiveQuery { flex:1 1 210px; }
+.archive-search :is(#archiveMoodFilter,#archiveTagFilter) { flex:1 1 125px; }
+.archive-search :is(#archiveFrom,#archiveTo) { flex:1 1 120px; }
+.archive-search .tbtn { min-height:34px; }
+#arch[data-view="sky"] #archiveSearch { display:none; }
+.archive-card-tags,.dream-tag-list,.profile-tag-list { display:flex; flex-wrap:wrap; gap:5px; }
+.archive-card-tags > span,.dream-tag-list li,.profile-tag { border:1px solid #493a58; border-radius:14px; padding:2px 7px; color:#d9c8eb; background:#211a2e; font-size:11px; }
+.dream-tag-list { list-style:none; margin:0; padding:0; }
+.composer-tags { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:8px; color:#b9a9ca; font-size:12px; }
+.composer-tags input { min-width:0; width:100%; box-sizing:border-box; padding:6px 8px; border:1px solid var(--app-line); border-radius:8px; color:var(--fg); background:#171322; font:inherit; }
+.productivity-page { display:grid; align-content:start; gap:16px; }
+.productivity-page[hidden] { display:none; }
+.productivity-page > header { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+.productivity-page h2 { margin:10px 0 0; font:400 clamp(32px,5vw,54px)/1.15 Georgia,"Songti SC",SimSun,serif; }
+.productivity-page .page-description { margin:7px 0 0; }
+.calendar-controls { display:flex; align-items:center; gap:10px; padding-top:10px; }
+.calendar-controls .tbtn { min-width:38px; min-height:36px; }
+.calendar-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:7px; }
+.calendar-weekday { padding:4px; color:#b7acc8; text-align:center; font-size:12px; }
+.calendar-cell,.calendar-blank { min-height:clamp(44px,8vw,82px); }
+.calendar-cell { display:flex; align-items:flex-start; justify-content:space-between; padding:8px; border:1px solid var(--app-line); border-radius:10px; color:#eee5f6; background:var(--app-panel); font:inherit; }
+.calendar-cell:disabled { opacity:.68; }
+.calendar-cell.has-dreams { border-color:#795c96; cursor:pointer; background:#2a2038; }
+.calendar-cell.selected { outline:2px solid var(--app-accent); outline-offset:1px; }
+.calendar-cell small { display:grid; place-items:center; min-width:19px; height:19px; border-radius:50%; background:#73578f; color:white; font-size:10px; }
+.calendar-day,.profile-identity,.profile-themes { padding:16px; border:1px solid var(--app-line); border-radius:14px; background:var(--app-panel); }
+.calendar-day h3,.profile-themes h3 { margin:0 0 10px; color:#e8dcf3; font-size:16px; }
+.calendar-day ul { display:grid; gap:8px; list-style:none; padding:0; margin:0; }
+.calendar-day a,.profile-identity a { color:var(--app-accent); }
+.profile-identity { display:flex; align-items:center; gap:13px; }
+.profile-identity .account-avatar { display:grid; place-items:center; width:48px; height:48px; font-size:20px; }
+.profile-identity p { margin:4px 0; color:#b7acc8; }
+.profile-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+.profile-stat { display:grid; gap:6px; min-width:0; padding:16px; border:1px solid var(--app-line); border-radius:13px; background:#191523; }
+.profile-stat strong { color:#f0e5fb; font:400 clamp(20px,3vw,30px)/1.15 Georgia,"Songti SC",serif; overflow-wrap:anywhere; }
+.profile-stat span { color:#b7acc8; font-size:12px; }
+.profile-tag { min-height:32px; cursor:pointer; }
+.profile-archive-link { justify-self:start; display:inline-flex; align-items:center; min-height:38px; padding-inline:12px; border:1px solid var(--app-line); border-radius:9px; color:var(--app-accent); text-decoration:none; }
+.ai-consent { display:flex; align-items:flex-start; gap:8px; margin:10px 0; color:#c9bed8; font-size:12px; }
+.ai-consent input { margin-top:3px; }
+#analyzeDream { min-height:36px; padding:5px 10px; border:1px solid #675381; border-radius:8px; color:var(--app-accent); background:#211a2e; }
+#analyzeDream:disabled { opacity:.55; }
+#dreamAnalysisStatus { color:#d8c8e8; }
+#dreamAnalysisStatus:empty { display:none; }
+.dream-analysis-result { margin-top:10px; padding:12px; border-left:2px solid #a782ce; color:#e2d7ed; background:#171322; white-space:pre-wrap; line-height:1.7; }
 .page-description { margin:7px 0 14px; color:#b7acc8; }
 .archive-card { display:flex; flex-direction:column; min-width:0; background:#191523; border:1px solid var(--app-line); border-radius:12px; overflow:hidden; }
 .archive-card:hover,.archive-card:focus-within { border-color:#675381; }
@@ -220,6 +267,11 @@ body:not(.public-route).entry-open #communityFeed, body:not(.public-route).entry
   #appNav a { flex:1; text-align:center; padding:7px 3px; min-width:0; }
   #appNav .nav-icon { display:block; margin:0; line-height:.9; font-size:15px; }
   #arch #grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  #appNav { gap:0; }
+  #appNav a { font-size:10px; }
+  .profile-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .archive-search { gap:5px; }
+  .archive-search .tbtn { flex:1 1 100%; }
   #arch .tbtn { padding-inline:5px; }
   #skyInfo:has(.sky-actions) { grid-template-columns:1fr; gap:4px; }
   #skyInfo .sky-actions { grid-column:1; grid-row:auto; justify-content:flex-start; }

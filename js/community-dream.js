@@ -151,6 +151,7 @@ function beginDreamRoute(route, isPrivate) {
   if(isPrivate)$('#privateDreamActions').after(keywords);
   else communityDream.querySelector('.dream-detail-visual').append(keywords);
   $('#communityReactions').hidden = true;
+  $('#dreamTagsPanel').hidden=$('#dreamAnalysisPanel').hidden=true;
   const back=$('#communityDreamBack');
   back.dataset.i18n=isPrivate?'backArchive':route===archivePublishedRoute?'backPublished':'communityBack';
   back.textContent=tx(back.dataset.i18n);
@@ -251,6 +252,11 @@ function renderPrivateDreamRoute(key) {
   $('#communityDreamMeta').textContent=entry._preset?tx('samples'):Number.isFinite(date.getTime())?
     new Intl.DateTimeFormat(document.documentElement.lang,{dateStyle:'medium'}).format(date):tx('archiveUndated');
   $('#communityDreamText').textContent=entry.text;
+  const tags=normaliseDreamTags(entry.tags),tagList=$('#dreamTagList');
+  tagList.replaceChildren(...tags.map(tag=>{const li=document.createElement('li');li.textContent=tag;return li;}));
+  $('#dreamTagsPanel').hidden=!tags.length;
+  $('#dreamAnalysisPanel').hidden=Boolean(entry._preset||!cloudUser);
+  if(!entry._preset&&cloudUser)prepareDreamAnalysis(entry);
   $('#communityDreamText').hidden=false;
   $('#communityDreamBodyTitle').dataset.i18n='dreamOriginal';
   $('#communityDreamBodyTitle').textContent=tx('dreamOriginal');
@@ -323,6 +329,7 @@ function openDreamEditor(entry,request){
   $('#communityDreamMeta').textContent=archiveEntryTitle(entry);
   $('#communityDreamBody').hidden=true;
   $('#dreamEditTitle').value=entry.title||'';
+  $('#dreamEditTags').value=normaliseDreamTags(entry.tags).join(', ');
   $('#dreamEditText').value=entry.text;
   $('#dreamEditStatus').textContent='';
   renderDreamEditMoods(entry.moodMode==='auto'?'':EMO[entry.emo]?entry.emo:'');
@@ -353,7 +360,7 @@ $('#dreamEditForm').onsubmit=event=>{
     return;
   }
   const emo=selected||detectEmotion(text);
-  const changes={title,text,emo,moodMode:selected?'manual':'auto'};
+  const changes={title,text,emo,tags:normaliseDreamTags($('#dreamEditTags').value),moodMode:selected?'manual':'auto'};
   if(text!==entry.text||emo!==entry.emo){
     changes.shape=exampleShape(text,emo);
     changes.thumb=snap(exampleWords(text,emo,Infinity));

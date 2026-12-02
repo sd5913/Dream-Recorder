@@ -65,6 +65,7 @@ function applyLang(){
   if(typeof renderArchive==='function')renderArchive();
   if(typeof applyEmotion==='function'&&typeof emoKey!=='undefined')applyEmotion(emoKey);
   if(typeof renderCaption==='function'&&cur)renderCaption(cur.src);
+  if(typeof refreshProductivityLanguage==='function')refreshProductivityLanguage();
   if(typeof refreshAppLanguage==='function')refreshAppLanguage();
 }
 function setLang(l){LANG=l;try{localStorage.setItem('dream-recorder-lang',l);}catch(e){}applyLang();}
