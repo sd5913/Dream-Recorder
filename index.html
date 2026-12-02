@@ -100,13 +100,34 @@
         </section>
         <section id="communityReactions" class="dream-detail-panel" hidden></section>
         <section id="dreamTagsPanel" class="dream-detail-panel" hidden><h3 data-i18n="moodTags">情绪与主题标签</h3><ul id="dreamTagList" class="dream-tag-list"></ul></section>
+        <section id="dreamFortunePanel" class="dream-detail-panel" hidden>
+          <h3 data-i18n="fortuneLabel">梦后签</h3>
+          <button type="button" class="analysis-secondary" id="openDreamFortune" data-i18n="reopenFortune">重看这场梦的签文</button>
+        </section>
         <section id="dreamAnalysisPanel" class="dream-detail-panel" hidden>
           <h3 data-i18n="aiAnalysis">AI 梦境分析</h3>
-          <p data-i18n="aiPrivacy">分析前请确认：这条梦境文字将发送到 Cloudflare Workers AI，不会保存分析结果。</p>
-          <label class="ai-consent"><input id="aiConsent" type="checkbox"><span data-i18n="aiConsent">我同意将这条梦境发送给 AI 分析</span></label>
-          <button type="button" class="tbtn" id="analyzeDream" data-i18n="analyzeDream" disabled>分析这条梦</button>
-          <p id="dreamAnalysisStatus" role="status"></p><div id="dreamAnalysisResult" class="dream-analysis-result" hidden></div>
+          <p class="analysis-teaser" data-i18n="analysisTeaser">梦里的画面或许藏着一条线索。让我们从最鲜明的细节开始读起。</p>
+          <button type="button" class="analysis-open-button" id="openDreamAnalysis" data-i18n="openAnalysis">看看这场梦在说什么</button>
         </section>
+        <dialog id="dreamAnalysisDialog" class="dream-analysis-dialog" aria-labelledby="dreamAnalysisDialogTitle">
+          <header>
+            <div><p class="analysis-eyebrow" data-i18n="analysisEyebrow">梦境解读</p><h2 id="dreamAnalysisDialogTitle" data-i18n="analysisDialogTitle">聆听梦的呼唤</h2></div>
+            <button type="button" class="analysis-close" id="closeDreamAnalysis" data-i18n="close">关闭</button>
+          </header>
+          <label class="ai-consent"><input id="aiConsent" type="checkbox"><span data-i18n="aiConsent">我同意将这条梦境及我选择的补充内容发送给 AI</span></label>
+          <button type="button" class="analysis-primary" id="startDreamAnalysis" data-i18n="startAnalysis" disabled>开始解梦</button>
+          <p id="dreamAnalysisStatus" role="status"></p>
+          <div id="dreamAnalysisResult" class="dream-analysis-result" hidden>
+            <section id="analysisDraft" aria-labelledby="firstReadingTitle">
+              <h3 id="firstReadingTitle" data-i18n="firstReading">这场梦的解读</h3><div id="dreamAnalysisReading" class="analysis-reading"></div>
+              <section id="analysisSupplements" class="analysis-supplements" hidden><h4 data-i18n="analysisQuestions">想让解读更贴近你？（可选）</h4><p data-i18n="supplementHint">选你觉得接近的一项，也可以什么都不选。</p><div id="dreamAnalysisQuestions"></div>
+                <div class="analysis-actions"><button type="button" class="analysis-secondary" id="refineDreamAnalysis" data-i18n="deepenAnalysis" disabled>把这些线索带入解读</button></div>
+              </section>
+            </section>
+            <p id="analysisDisclaimer" data-i18n="aiDisclaimer">这是一种自我探索的阅读方式，不是心理诊断。</p>
+            <button type="button" class="analysis-secondary" id="restartDreamAnalysis" data-i18n="restartAnalysis">重新解读</button>
+          </div>
+        </dialog>
         <section id="dreamKeywords" class="dream-detail-panel" hidden>
           <h3 data-i18n="dreamElements">画面元素</h3>
           <ul id="dreamElementList" class="dream-element-list"></ul>
@@ -256,6 +277,18 @@
   <section class="profile-themes"><h3 data-i18n="profileThemes">常见情绪与主题</h3><div id="profileTags" class="profile-tag-list"></div></section>
   <a class="tbtn profile-archive-link" href="#archive" data-i18n="openArchive">打开我的梦境</a>
 </section>
+<dialog id="dreamFortuneDialog" class="omikuji-dialog" aria-labelledby="fortuneDialogTitle">
+  <button type="button" class="omikuji-close" id="closeDreamFortune" aria-label="Close fortune slip" data-i18n-aria="close">×</button>
+  <article class="omikuji-slip">
+    <header class="omikuji-heading"><span data-i18n="fortuneLabel">梦后签</span><span class="omikuji-japanese" aria-hidden="true">夢籤</span></header>
+    <h2 id="fortuneDialogTitle" class="omikuji-dream-title"></h2>
+    <div class="omikuji-rank-row"><span class="omikuji-rank" id="fortuneGrade"></span><span class="omikuji-rank-note" data-i18n="fortuneForYou">为你而读</span></div>
+    <div class="omikuji-poem-wrap"><p class="omikuji-poem" id="fortunePoem"></p></div>
+    <p class="omikuji-advice" id="fortuneAdvice"></p>
+    <footer class="omikuji-footer"><span>✦</span><span data-i18n="fortuneFooter">愿你带着一线微光回到今天</span><span>✦</span></footer>
+    <span class="omikuji-seal" aria-hidden="true">夢</span>
+  </article>
+</dialog>
 <dialog id="communityPublish" class="publish-dialog" aria-labelledby="publishTitle">
   <header>
     <h2 id="publishTitle"></h2>
