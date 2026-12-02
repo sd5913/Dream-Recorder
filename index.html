@@ -102,10 +102,20 @@
         <section id="dreamTagsPanel" class="dream-detail-panel" hidden><h3 data-i18n="moodTags">情绪与主题标签</h3><ul id="dreamTagList" class="dream-tag-list"></ul></section>
         <section id="dreamAnalysisPanel" class="dream-detail-panel" hidden>
           <h3 data-i18n="aiAnalysis">AI 梦境分析</h3>
-          <p data-i18n="aiPrivacy">分析前请确认：这条梦境文字将发送到 Cloudflare Workers AI，不会保存分析结果。</p>
-          <label class="ai-consent"><input id="aiConsent" type="checkbox"><span data-i18n="aiConsent">我同意将这条梦境发送给 AI 分析</span></label>
-          <button type="button" class="tbtn" id="analyzeDream" data-i18n="analyzeDream" disabled>分析这条梦</button>
-          <p id="dreamAnalysisStatus" role="status"></p><div id="dreamAnalysisResult" class="dream-analysis-result" hidden></div>
+          <p data-i18n="aiPrivacy">初读会发送这条梦境；深化时还会发送你填写的回答。内容会发送到 Cloudflare Workers AI，结果不会保存。</p>
+          <label class="ai-consent"><input id="aiConsent" type="checkbox"><span data-i18n="aiConsent">我同意将这条梦境及填写的回答发送给 AI</span></label>
+          <button type="button" class="tbtn" id="startDreamAnalysis" data-i18n="startAnalysis" disabled>开始初读</button>
+          <p id="dreamAnalysisStatus" role="status"></p>
+          <div id="dreamAnalysisResult" class="dream-analysis-result" hidden>
+            <section id="analysisDraft">
+              <h4 data-i18n="firstReading">初步阅读</h4><p id="dreamAnalysisReading"></p>
+              <h4 data-i18n="analysisQuestions">可以继续想想</h4><div id="dreamAnalysisQuestions"></div>
+              <div class="analysis-actions"><button type="button" class="tbtn" id="refineDreamAnalysis" data-i18n="deepenAnalysis" disabled>根据回答深化</button><button type="button" class="tbtn" id="skipAnalysisQuestions" data-i18n="skipQuestions">只看初读</button></div>
+            </section>
+            <section id="analysisFinal" hidden><h4 data-i18n="refinedReading">结合你的回答</h4><p id="dreamAnalysisFinalReading"></p></section>
+            <p id="analysisDisclaimer" data-i18n="aiDisclaimer">这是一种自我探索的阅读方式，不是心理诊断。</p>
+            <button type="button" class="tbtn" id="restartDreamAnalysis" data-i18n="restartAnalysis">重新开始</button>
+          </div>
         </section>
         <section id="dreamKeywords" class="dream-detail-panel" hidden>
           <h3 data-i18n="dreamElements">画面元素</h3>
