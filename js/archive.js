@@ -77,11 +77,10 @@ function snap(words=parts,fontRatio=fontPx/U){
 }
 function save(text,emo,onSaved){
   const shape=typeof dreamShape==='function'?dreamShape():null;
-  const item={id:Date.now()+'-'+Math.random().toString(36).slice(2,8),text,emo,ts:Date.now(),tags:normaliseDreamTags($('#createDreamTags')?.value),thumb:snap(),thumbVersion:2,shape};
-  if(typeof classroomActive!=='undefined'&&classroomActive){classroomArchive=[item,...classroomArchive].slice(0,24);$('#createDreamTags').value='';renderArchive();if(onSaved)onSaved(item);else toast(tx('saved'));return true;}
+  const item={id:Date.now()+'-'+Math.random().toString(36).slice(2,8),text,emo,ts:Date.now(),thumb:snap(),thumbVersion:2,shape};
+  if(typeof classroomActive!=='undefined'&&classroomActive){classroomArchive=[item,...classroomArchive].slice(0,24);renderArchive();if(onSaved)onSaved(item);else toast(tx('saved'));return true;}
   const next=[item,...archive].slice(0,24);
   const result=persist(next);if(!result){toast(tx('saveFail'));return false;}
-  $('#createDreamTags').value='';
   renderArchive();if(onSaved)onSaved(archive[0]);
   if(!onSaved||result!=='saved')toast(tx(result));
   return true;
