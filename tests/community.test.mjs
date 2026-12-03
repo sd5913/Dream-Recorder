@@ -187,12 +187,14 @@ test('search uses public titles and visible text and trends draw on recent publi
   const moon=await publish({sourceId:'moon',title:'海上月亮',text:'梦见大海和一艘船。'});
   const hidden=await publish({sourceId:'stairs',title:'Midnight',text:'The stairs opened into a cloud.',showText:false,mood:'strange'});
   await publish({sourceId:'wood',title:'Forest',text:'I walked through a forest.',mood:'calm'});
+  const angry=await publish({sourceId:'anger',title:'Storm',text:'I felt furious.',mood:'anger'});
   async function feed(params){return (await (await request(path+'?'+new URLSearchParams(params))).json()).posts;}
   assert.deepEqual((await feed({q:'大海'})).map(post=>post.id),[moon.id]);
   assert.deepEqual((await feed({q:'MIDNIGHT',mood:'strange'})).map(post=>post.id),[hidden.id]);
   assert.deepEqual(await feed({q:'stairs'}),[]);
   assert.deepEqual(await feed({q:'Midnight',mood:'calm'}),[]);
   assert.deepEqual((await feed({ids:[moon.id,hidden.id].join(','),mood:'strange'})).map(post=>post.id),[hidden.id]);
+  assert.deepEqual((await feed({mood:'anger'})).map(post=>post.id),[angry.id]);
   assert.equal((await request(path+'?ids=invalid')).status,400);
   await request(path+'/'+moon.id+'/like',{method:'PUT',account:'202'});
   assert.equal((await feed({order:'liked'}))[0].id,moon.id);

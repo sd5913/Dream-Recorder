@@ -209,7 +209,7 @@
 | 荆棘 (`thorns`) 新 | 地 | 动 (0.6) | 恐惧 0.8 · 悲伤 0.7 | 刺、疼 | 刺 · 荆棘 · 扎 · 疼 · 痛 · 流血 · 血 · thorn · thorns · pain · hurt · bleeding · blood |
 | 沙丘 (`dunes`) 新 | 地 | 静 (0.15) | 平静 0.6 · 悲伤 0.6 | 空旷、荒芜 | 荒原 · 荒野 · 空无一人 · 荒漠 · 一望无际 · wasteland · empty · deserted · barren |
 
-完整的六种情绪亲和度在 `js/tarot.js` 的 `DECK` 表里。
+原有六种情绪亲和度在 `js/tarot.js` 的 `DECK` 表里；新增愤怒的亲和度由同文件的 `ANGER_AFF` 定义。
 
 ## 五、颜色词（改变整幅画的颜色）
 

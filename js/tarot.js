@@ -3,10 +3,10 @@
    An abstract shape is used when a dream has no picture of its own. Each card has:
    - a layer: sky (hangs above), heart (stands in the middle) or ground (lies below), so a spread of three makes one picture, not three tiles
    - an energy from 0 (still) to 1 (violent)
-   - an affinity to each of the six moods, 0..1: how well the shape carries that mood
+   - an affinity to each of the seven moods, 0..1: how well the shape carries that mood
    - a meaning, shown in the caption, which is the reason the shape fits
    The table is a design convention written by the team, not a fact; docs/vocabulary-and-mapping.md lists it in full. */
-//            fam            zh     en              layer    energy hue  calm joy fear sad strange nostalgia   meaning zh / en
+//            fam            zh     en              layer    energy hue  calm joy fear sad strange nostalgia + anger affinity   meaning zh / en
 const DECK=[
   ['halo',         '光晕','Halo',          'sky',   .15, 45, [1, .6, 0, .2, .1, .4],'安宁、被照亮','peace, being lit'],
   ['phases',       '月相','Moon phases',   'sky',   .3, 220, [.6,.1,.1,.5,.4, .9],'盈亏、等待','waxing and waning, waiting'],
@@ -41,8 +41,9 @@ const DECK=[
   ['thorns',       '荆棘','Thorns',        'ground',.6, 340, [0, 0, .8,.7,.3,  0],'刺、疼','thorns, pain'],
   ['dunes',        '沙丘','Dunes',         'ground',.15, 35, [.6,.1,.1,.6,.5, .5],'空旷、荒芜','empty, barren'],
 ];
-const MOODS=['calm','joy','fear','sad','strange','nostalgia'];
-const CARD={};DECK.forEach(([fam,zh,en,layer,e,hue,aff,mz,me])=>{CARD[fam]={fam,zh,en,layer,e,hue,aff:Object.fromEntries(MOODS.map((m,i)=>[m,aff[i]])),mz,me};});
+const MOODS=['calm','joy','fear','sad','strange','nostalgia','anger'];
+const ANGER_AFF={burst:1,shards:1,pyramid:.8,crack:1,thorns:.9,eyes:.8,spiral:.7,waves:.5};
+const CARD={};DECK.forEach(([fam,zh,en,layer,e,hue,aff,mz,me])=>{CARD[fam]={fam,zh,en,layer,e,hue,aff:{...Object.fromEntries(MOODS.slice(0,6).map((m,i)=>[m,aff[i]])),anger:ANGER_AFF[fam]??.1},mz,me};});
 /* card meanings are also the reasons shown for concept words, so their English goes into the shared table */
 if(typeof WHY_EN!=='undefined')DECK.forEach(c=>{WHY_EN[c[7]]=c[8];});
 const WIDE_CARDS=new Set(['phases','constellation','veil','eyes','inversion']);   /* spread across the top like stars or clouds */
@@ -162,7 +163,7 @@ function ensureCard(fam){
 const ENERGY_HI=rxOf('跑|追|冲|逃|飞奔|爆炸|炸|尖叫|大喊|喊|突然|猛|撞|跳|打架|抢|拼命|着火|心跳|快点|run|running|chase|chased|escape|explode|scream|shout|sudden|suddenly|crash|jump|fight|hurry|rush');
 const ENERGY_LO=rxOf('慢|静|安静|躺|睡|坐着|等|发呆|漂|飘|缓缓|慢慢|轻轻|沉默|停|雾|slow|slowly|quiet|still|lie|lying|sleep|sit|wait|float|drift|silent|fog');
 function readMood(text,emo){
-  const counts={};MOODS.forEach(k=>{const m=text.match(rxOf(EMO_KW[k]));counts[k]=m?m.length:0;});
+  const {counts}=emotionEvidence(text);
   const primary=MOODS.includes(emo)?emo:'calm';
   let secondary=null,best=0;MOODS.forEach(k=>{if(k!==primary&&counts[k]>best){best=counts[k];secondary=k;}});
   const hi=(text.match(ENERGY_HI)||[]).length+(text.match(/[!！]/g)||[]).length,lo=(text.match(ENERGY_LO)||[]).length;

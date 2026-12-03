@@ -41,7 +41,7 @@ STR.zh.skyEmpty='生成并保存梦境后会出现在这里。';
 STR.en.skyEmpty='Draw and save a dream to keep it here.';
 const tx=(k,...a)=>{const v=(STR[LANG]||STR.zh)[k];return typeof v==='function'?v(...a):v;};
 const defaultDreamText=()=>tx('samplesList')[1][1]; // A door at night
-const EMON={en:{calm:'Calm',joy:'Joy',fear:'Fear',sad:'Sad',strange:'Strange',nostalgia:'Nostalgic'}};
+const EMON={en:{calm:'Calm',joy:'Joy',anger:'Anger',fear:'Fear',sad:'Sad',strange:'Strange',nostalgia:'Nostalgic'}};
 const emoName=k=>LANG==='en'?(EMON.en[k]||k):(EMO[k]||EMO.calm).zh;
 const SCN={classroom:'classroom',hospital:'hospital',train:'train',plane:'plane',elevator:'lift',bed:'bed',ghost:'ghost',insect:'insects',elephant:'elephant',horse:'horse',tiger:'tiger',lion:'lion',deer:'deer',rabbit:'rabbit',bear:'bear',canine:'dog / wolf',beast:'beast',heart:'heart',clock:'clock',key:'key',boat:'boat',bridge:'bridge',tower:'tower',candle:'candle',umbrella:'umbrella',feather:'feather',crown:'crown',skull:'skull',hourglass:'hourglass',
   cup:'cup',bottle:'bottle',bowl:'bowl / plate',kettle:'pot / kettle',jar:'jar / bucket',box:'box',bag:'bag',suitcase:'suitcase',envelope:'envelope',phone:'phone',laptop:'computer',tv:'TV / screen',camera:'camera',chair:'chair',table:'table',sofa:'sofa / bedding',shirt:'clothes',dress:'dress',hat:'hat',shoe:'shoe',knife:'knife / sword',hammer:'tools',scissors:'scissors',car:'car',bicycle:'bicycle',ball:'ball',egg:'egg',coin:'money',cake:'cake / sweets',bread:'food',picture:'picture',piano:'piano',guitar:'guitar / violin',note:'music / dance',hand:'hand',tooth:'tooth',mouth:'mouth',foot:'foot',gear:'machine',

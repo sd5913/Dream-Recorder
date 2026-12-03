@@ -23,5 +23,5 @@ for(const reduced of [false,true]){
  })()`,c);
  assert.ok(result.results.every(r=>r.s<=64&&r.centre>r.edge+.2&&r.l>r.edgeL&&r.moved>.01&&r.independent>.01&&r.bounded));
  assert.equal(result.whiteS,0);
- console.log('appearance OK: all 6 moods, 6 source hues, centre-to-edge fade, independent bounded drift, white cue; reduced motion = '+reduced);
+ console.log('appearance OK: all '+new Set(result.results.map(r=>r.k)).size+' moods, 6 source hues, centre-to-edge fade, independent bounded drift, white cue; reduced motion = '+reduced);
 }

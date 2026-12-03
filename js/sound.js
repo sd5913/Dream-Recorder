@@ -3,6 +3,7 @@
 const TOUCH_VOICES={
   calm:{partials:[1,.36,.17,.06,.025],attack:.014,length:.61,brightness:2050},
   joy:{partials:[1,.50,.28,.13,.07,.03],attack:.009,length:.53,brightness:2950},
+  anger:{partials:[1,.48,.38,.21,.09],attack:.006,length:.42,brightness:2600},
   fear:{partials:[1,.18,.40,.08,.10],attack:.011,length:.37,brightness:1700},
   sad:{partials:[1,.27,.12,.05],attack:.024,length:.71,brightness:1400},
   strange:{partials:[1,.20,.27,.17,.04,.07],attack:.012,length:.58,brightness:2450},
@@ -11,6 +12,7 @@ const TOUCH_VOICES={
 const AMBIENT_PHRASES={
   calm:{order:[0,2,1,3,2,1,3,2],beat:.82,tail:2.14},
   joy:{order:[0,1,2,3,1,2,3,2],beat:.61,tail:1.55},
+  anger:{order:[0,2,3,1,3,2,0,3],beat:.5,tail:1.25},
   fear:{order:[0,2,3,2,1,3,2,3],beat:.94,tail:2.06},
   sad:{order:[3,2,1,2,0,1,2,1],beat:.97,tail:2.5},
   strange:{order:[1,3,0,2,3,1,2,0],beat:.76,tail:1.8},
