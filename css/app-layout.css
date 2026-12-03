@@ -97,8 +97,6 @@ body:not([data-page="create"]) #ui { visibility:hidden; }
 .archive-card-tags,.dream-tag-list,.profile-tag-list { display:flex; flex-wrap:wrap; gap:5px; }
 .archive-card-tags > span,.dream-tag-list li,.profile-tag { border:1px solid #493a58; border-radius:14px; padding:2px 7px; color:#d9c8eb; background:#211a2e; font-size:11px; }
 .dream-tag-list { list-style:none; margin:0; padding:0; }
-.composer-tags { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:8px; color:#b9a9ca; font-size:12px; }
-.composer-tags input { min-width:0; width:100%; box-sizing:border-box; padding:6px 8px; border:1px solid var(--app-line); border-radius:8px; color:var(--fg); background:#171322; font:inherit; }
 .productivity-page { display:grid; align-content:start; gap:16px; }
 .productivity-page[hidden] { display:none; }
 .productivity-page > header { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
