@@ -256,7 +256,7 @@ function renderPrivateDreamRoute(key) {
   const tags=normaliseDreamTags(entry.tags),tagList=$('#dreamTagList');
   tagList.replaceChildren(...tags.map(tag=>{const li=document.createElement('li');li.textContent=tag;return li;}));
   $('#dreamTagsPanel').hidden=!tags.length;
-  $('#dreamFortunePanel').hidden=Boolean(entry._preset)||!(entry.fortune?.version===1&&['calm','joy','fear','sad','strange','nostalgia'].includes(entry.fortune.mood));
+  $('#dreamFortunePanel').hidden=Boolean(entry._preset)||!(entry.fortune?.version===1&&Object.hasOwn(EMO,entry.fortune.mood));
   $('#openDreamFortune').onclick=()=>openDreamFortune(entry);
   $('#dreamAnalysisPanel').hidden=Boolean(entry._preset||!cloudUser);
   if(!entry._preset&&cloudUser)prepareDreamAnalysis(entry);

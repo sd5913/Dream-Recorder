@@ -20,25 +20,33 @@ DECK.forEach(c=>{if(!ctx.DRAW[c[0]])fail(`card ${c[0]} has no drawing`);});
 const byLayer={};DECK.forEach(c=>{(byLayer[c[3]]=byLayer[c[3]]||[]).push(c[0]);});
 ['sky','heart','ground'].forEach(l=>{if(!byLayer[l]||byLayer[l].length<3)fail(`layer ${l} has fewer than 3 cards`);});
 let drawn=0;DECK.forEach(c=>{try{ctx.ensureCard(c[0]);SC['card:'+c[0]].build();drawn++;}catch(e){fail(`card ${c[0]} throws: ${e.message}`);}});
-MOODS.forEach(m=>{const top=DECK.filter(c=>c[6][MOODS.indexOf(m)]>=.7).length;if(top<2)fail(`only ${top} cards carry the mood ${m} strongly (affinity >= .7)`);});
+MOODS.forEach(m=>{const top=Object.values(CARD).filter(c=>c.aff[m]>=.7).length;if(top<2)fail(`only ${top} cards carry the mood ${m} strongly (affinity >= .7)`);});
 // reading
 const hi=readMood('我拼命地跑，突然爆炸了！','fear'),lo=readMood('我慢慢地躺着，很安静，雾在飘','calm');
 if(!(hi.energy>.7))fail(`intense dream read as energy ${hi.energy.toFixed(2)}`);
 if(!(lo.energy<.3))fail(`still dream read as energy ${lo.energy.toFixed(2)}`);
 const mix=readMood('我很害怕，但又有点怀念','fear');if(mix.secondary!=='nostalgia')fail(`second mood should be nostalgia, got ${mix.secondary}`);
+for(const [sentence,expected] of [
+  ['我好高兴','joy'],['我好不高兴','sad'],['高兴得不得了','joy'],
+  ['我不害怕','calm'],['我很生气','anger'],['我不生气，反而很开心','joy'],
+  ['我开始害怕，但后来很高兴','joy'],['我本来很高兴，后来气得发火','anger'],
+  ['I was not happy','sad'],['I was not scared','calm'],['I felt furious','anger']
+])if(detectEmotion(sentence)!==expected)fail(`emotion for "${sentence}" should be ${expected}, got ${detectEmotion(sentence)}`);
+if(readMood('我不害怕','calm').counts.fear)fail('negated fear should not influence mood cards');
 // every concept word group points to a card that exists, and its reason is that card's meaning
 for(const fam in ctx.CONCEPT){if(!CARD[fam])fail(`concept group ${fam} has no card`);else if(ctx.CONCEPT[fam].why!==CARD[fam].mz)fail(`concept ${fam}: reason "${ctx.CONCEPT[fam].why}" differs from the card meaning "${CARD[fam].mz}"`);}
 // spreads: invented dreams with no lexicon word at all
 const D={
   fear:['量子打印机一直在响，我很害怕，拼命逃','黑暗里有人追我，我尖叫','I was terrified and kept running from something'],
   joy:['我们一直在笑，很开心，大家跳起来','I was so happy, laughing with everyone','奖状发下来，我高兴得要飞起来'],
+  anger:['我生气地摔门','I was furious at the unfairness','他骗我，我很愤怒'],
   sad:['我很难过，一个人哭了很久','I felt so sad and lonely and cried','她走了以后我一直很伤心'],
   calm:['一切都很安静，我慢慢地呼吸','I was calm and quiet, slowly breathing','很平静地漂着'],
   strange:['一切都很奇怪，颠倒过来','Everything was strange and weird','莫名其妙的规则，荒诞'],
   nostalgia:['小时候的味道，我很怀念','I missed my childhood so much','想起从前的同学，很想念']};
 const HEARTS=DECK.filter(c=>c[3]==='heart').length;
 /* rank = how many heart cards fit the mood strictly better (ties share a rank) */
-const rank=(fam,m)=>{const k=MOODS.indexOf(m),a=DECK.find(c=>c[0]===fam)[6][k];return DECK.filter(c=>c[3]==='heart'&&c[6][k]>a).length;};
+const rank=(fam,m)=>{const a=CARD[fam].aff[m];return Object.values(CARD).filter(c=>c.layer==='heart'&&c.aff[m]>a).length;};
 let fit=0,total=0,fallbacks=0;const heartsPerMood={};
 for(const m in D)for(const t of D[m]){
   const rd=readMood(t,m),s=drawSpread(rd,t),s2=drawSpread(readMood(t,m),t);
@@ -74,7 +82,7 @@ for(const [text,mood] of [
 console.log(`deck ${DECK.length} cards (sky ${byLayer.sky.length}, heart ${byLayer.heart.length}, ground ${byLayer.ground.length}), all drawn: ${drawn}`);
 console.log(`energy: intense ${hi.energy.toFixed(2)}, still ${lo.energy.toFixed(2)}`);
 console.log(`dreams with no picture word that got a 3-card spread in detectScenes: ${fallbacks}`);
-console.log(`heart card among the 5 heart cards (of ${HEARTS}) that fit the mood best: ${fit}/${total}; moods whose dreams got more than one heart card: ${varied}/6`);
+console.log(`heart card among the 5 heart cards (of ${HEARTS}) that fit the mood best: ${fit}/${total}; moods whose dreams got more than one heart card: ${varied}/${MOODS.length}`);
 for(const m in D)console.log(`  ${m.padEnd(9)} ${D[m].map(t=>drawSpread(readMood(t,m),t).map(x=>x.card.fam).join('+')).join('   ')}`);
 if(bad.length){console.log(`\nFAILED (${bad.length})`);bad.forEach(b=>console.log('  - '+b));process.exit(1);}
 console.log('tarot OK');

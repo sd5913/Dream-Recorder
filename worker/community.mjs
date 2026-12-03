@@ -1,7 +1,7 @@
 const collection = '/api/community';
 const pageSize = 12;
 const idPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
-const moods = new Set(['calm', 'joy', 'fear', 'sad', 'strange', 'nostalgia']);
+const moods = new Set(['calm', 'joy', 'anger', 'fear', 'sad', 'strange', 'nostalgia']);
 const jpegPattern = /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]*={0,2}$/;
 const feedColumns = 'id, title, excerpt, display_name AS displayName, mood, thumbnail, created_at AS createdAt';
 const likeCount='(SELECT count(*) FROM community_likes WHERE post_id=community_posts.id)';
