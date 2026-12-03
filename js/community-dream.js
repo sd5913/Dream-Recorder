@@ -152,6 +152,7 @@ function beginDreamRoute(route, isPrivate) {
   else communityDream.querySelector('.dream-detail-visual').append(keywords);
   $('#communityReactions').hidden = true;
   $('#dreamTagsPanel').hidden=$('#dreamAnalysisPanel').hidden=true;
+  $('#dreamFortunePanel').hidden=true;
   const back=$('#communityDreamBack');
   back.dataset.i18n=isPrivate?'backArchive':route===archivePublishedRoute?'backPublished':'communityBack';
   back.textContent=tx(back.dataset.i18n);
@@ -255,6 +256,8 @@ function renderPrivateDreamRoute(key) {
   const tags=normaliseDreamTags(entry.tags),tagList=$('#dreamTagList');
   tagList.replaceChildren(...tags.map(tag=>{const li=document.createElement('li');li.textContent=tag;return li;}));
   $('#dreamTagsPanel').hidden=!tags.length;
+  $('#dreamFortunePanel').hidden=Boolean(entry._preset)||!(entry.fortune?.version===1&&['calm','joy','fear','sad','strange','nostalgia'].includes(entry.fortune.mood));
+  $('#openDreamFortune').onclick=()=>openDreamFortune(entry);
   $('#dreamAnalysisPanel').hidden=Boolean(entry._preset||!cloudUser);
   if(!entry._preset&&cloudUser)prepareDreamAnalysis(entry);
   $('#communityDreamText').hidden=false;

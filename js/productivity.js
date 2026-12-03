@@ -37,11 +37,15 @@ function renderCalendar(){
   for(const day of weekdays){const cell=document.createElement('span');cell.className='calendar-weekday';cell.setAttribute('role','columnheader');cell.textContent=day;grid.append(cell);}
   for(let i=0;i<first;i++){const cell=document.createElement('span');cell.className='calendar-blank';cell.setAttribute('aria-hidden','true');grid.append(cell);}
   for(let day=1;day<=days;day++){
-    const date=new Date(year,month,day),key=localDateKey(date),items=byDay.get(key)||[],button=document.createElement('button');
-    button.type='button';button.className='calendar-cell'+(items.length?' has-dreams':'')+(calendarSelected===key?' selected':'');button.setAttribute('role','gridcell');button.setAttribute('aria-pressed',String(calendarSelected===key));
+    const date=new Date(year,month,day),key=localDateKey(date),items=byDay.get(key)||[],cell=document.createElement('div'),button=document.createElement('button');
+    cell.className='calendar-cell-wrap';cell.setAttribute('role','gridcell');
+    button.type='button';button.className='calendar-cell'+(items.length?' has-dreams':'')+(calendarSelected===key?' selected':'');button.setAttribute('aria-pressed',String(calendarSelected===key));
     const number=document.createElement('span');number.textContent=day;button.append(number);
     if(items.length){const mark=document.createElement('small');mark.textContent=items.length;mark.setAttribute('aria-label',tx('dayDreamCount',items.length));button.append(mark);}
-    button.disabled=!items.length;button.onclick=()=>{calendarSelected=key;renderCalendarDay(key,items);renderCalendar();};grid.append(button);
+    button.disabled=!items.length;button.onclick=()=>{calendarSelected=key;renderCalendarDay(key,items);renderCalendar();};cell.append(button);
+    const signedItems=items.filter(hasDreamFortune);
+    if(signedItems.length){const sign=document.createElement('button'),latest=[...signedItems].sort((a,b)=>(b.ts||0)-(a.ts||0))[0];sign.type='button';sign.className='calendar-fortune-button';sign.textContent='✦';sign.setAttribute('aria-label',tx('openFortuneForDay'));sign.title=tx('openFortuneForDay');sign.onclick=event=>{event.stopPropagation();openDreamFortune(latest);};cell.append(sign);}
+    grid.append(cell);
   }
   if(calendarSelected&&calendarSelected.startsWith(`${year}-${String(month+1).padStart(2,'0')}`))renderCalendarDay(calendarSelected,byDay.get(calendarSelected)||[]);
   else if(!calendarSelected)renderCalendarDay('',[]);
@@ -50,7 +54,7 @@ function renderCalendarDay(key,entries){
   const heading=$('#calendarDayTitle'),list=$('#calendarDayDreams');list.replaceChildren();
   if(!key){heading.textContent=tx('selectCalendarDay');return;}
   const date=new Date(`${key}T12:00:00`);heading.textContent=`${new Intl.DateTimeFormat(document.documentElement.lang,{dateStyle:'full'}).format(date)} · ${tx('dayDreamCount',entries.length)}`;
-  for(const entry of entries){const li=document.createElement('li'),link=document.createElement('a');link.href='#archive/'+encodeURIComponent(entry.id);link.textContent=archiveEntryTitle(entry);li.append(link);list.append(li);}
+  for(const entry of entries){const li=document.createElement('li'),link=document.createElement('a');link.href='#archive/'+encodeURIComponent(entry.id);link.textContent=archiveEntryTitle(entry);li.append(link);if(hasDreamFortune(entry)){const sign=document.createElement('button');sign.type='button';sign.className='calendar-entry-fortune';sign.textContent=tx('reopenFortune');sign.onclick=()=>openDreamFortune(entry);li.append(sign);}list.append(li);}
 }
 $('#calendarPrev').onclick=()=>{calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()-1,1);calendarSelected='';renderCalendar();};
 $('#calendarNext').onclick=()=>{calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+1,1);calendarSelected='';renderCalendar();};
@@ -81,9 +85,25 @@ $('#archiveFrom').onchange=event=>{archiveFrom=event.target.value;renderArchive(
 $('#archiveTo').onchange=event=>{archiveTo=event.target.value;renderArchive();};
 $('#archiveClearSearch').onclick=()=>{archiveQuery=archiveMoodFilter=archiveTagFilter=archiveFrom=archiveTo='';for(const id of ['archiveQuery','archiveMoodFilter','archiveTagFilter','archiveFrom','archiveTo'])$('#'+id).value='';renderArchive();};
 
-const analysisSessions=new Map();let analysisEntryId='';
-const analysisDialog=$('#dreamAnalysisDialog');
+const analysisSessions=new Map();let analysisEntryId='',openedAnalysisEntry=null;
+const analysisDialog=$('#dreamAnalysisDialog'),fortuneDialog=$('#dreamFortuneDialog');
+const fortuneNotes={
+  calm:{grade:'fortuneGradeCalm',poem:'你心如静水，月影自明。',advice:'你今天可以留一点空白给自己，不必急着替每一种感受命名。',enPoem:'You are still water holding the moon; your heart can find its shape.',enAdvice:'Leave a little room for yourself today. You do not need to name every feeling right away.'},
+  joy:{grade:'fortuneGradeJoy',poem:'你心有花开，喜悦正宜分享。',advice:'你可以把梦里轻盈的部分带进今天，找个小小的理由，与喜欢的人分享好心情。',enPoem:'Flowers open in your time; let your gladness travel.',enAdvice:'Carry one light thing from your dream into today, and share a small bright moment with someone you like.'},
+  fear:{grade:'fortuneGradeFear',poem:'你行雾中，不必急；先站稳脚下。',advice:'你若仍感到余波，可以先做一件让身体安定的小事；等雾散些，再看方向。',enPoem:'You need not hurry through the mist; first find your footing.',enAdvice:'If your dream still lingers, do one small thing that helps you feel grounded. You can look for direction when the fog lifts.'},
+  sad:{grade:'fortuneGradeSad',poem:'你虽行于月缺处，仍有归途。',advice:'你今天不必强迫自己振作。你可以给失落一点位置，也给自己一份温和、容易做到的照料。',enPoem:'You still have a way home beneath the waning moon; go gently.',enAdvice:'You do not have to force a brighter mood today. Make room for your sadness and offer yourself one gentle kindness.'},
+  strange:{grade:'fortuneGradeStrange',poem:'你行夜路时，拾起熟悉的灯。',advice:'你若遇到混乱，可以先回到一件熟悉而可靠的小事；新的理解会在你的步子里慢慢长出来。',enPoem:'When you walk a winding night road, lift the lamp you know.',enAdvice:'When things feel tangled, return to one small, familiar thing. A new understanding can grow as you take your next steps.'},
+  nostalgia:{grade:'fortuneGradeNostalgia',poem:'你回望旧枝，也仍能向前。',advice:'你想起过去时，不妨记下一件想带走的东西，以及一件愿意留在身后的东西。',enPoem:'You can look back at old branches and still move forward.',enAdvice:'When the past comes close, note one thing you want to carry with you and one thing you are ready to leave behind.'}
+};
 function analysisContext(entry){return JSON.stringify({text:entry.text,mood:entry.emo,tags:normaliseDreamTags(entry.tags)});}
+function hasDreamFortune(entry){return Boolean(entry?.fortune?.version===1&&fortuneNotes[entry.fortune.mood]);}
+function attachDreamFortune(entry){
+  if(hasDreamFortune(entry))return true;
+  const fortune={version:1,mood:fortuneNotes[entry.emo]?entry.emo:'calm'};
+  if(!updateArchiveEntry(entry,{fortune}))return false;
+  entry.fortune=fortune;
+  return true;
+}
 function addReadingBlock(container,title,content){
   if(!content)return;
   const block=document.createElement('section'),heading=document.createElement('h4'),body=document.createElement('p');
@@ -99,7 +119,19 @@ function renderDreamReading(container,reading){
   addReadingBlock(container,tx('dreamMoodArcLabel'),reading.emotionalArc);
   addReadingBlock(container,tx('dreamMeaningLabel'),reading.interpretation);
 }
+function renderFortune(entry){
+  if(!hasDreamFortune(entry))return;
+  const note=fortuneNotes[entry.fortune.mood],english=document.documentElement.lang==='en';
+  $('#fortuneDialogTitle').textContent=archiveEntryTitle(entry);$('#fortuneGrade').textContent=tx(note.grade);$('#fortunePoem').textContent=english?note.enPoem:note.poem;$('#fortuneAdvice').textContent=english?note.enAdvice:note.advice;
+}
+function openDreamFortune(entry){if(!hasDreamFortune(entry))return;renderFortune(entry);if(!fortuneDialog.open)fortuneDialog.showModal();}
+analysisDialog.addEventListener('close',()=>{
+  const entry=openedAnalysisEntry;openedAnalysisEntry=null;
+  if(entry&&hasDreamFortune(entry)&&analysisSessions.get(entry.id)?.stage!=='idle')openDreamFortune(entry);
+});
 analysisDialog.addEventListener('click',event=>{if(event.target===analysisDialog)analysisDialog.close();});
+fortuneDialog.addEventListener('click',event=>{if(event.target===fortuneDialog)fortuneDialog.close();});
+$('#closeDreamFortune').onclick=()=>fortuneDialog.close();
 function renderAnalysisSession(entry,session){
   $('#dreamAnalysisResult').hidden=session.stage==='idle';
   $('#startDreamAnalysis').hidden=session.stage!=='idle';
@@ -138,6 +170,7 @@ async function sendAnalysis(stage,entry,session){
     if(!response.ok)throw new Error('analysis unavailable');
     const result=await response.json();
     if(!result.reading||typeof result.reading.thread!=='string'||!Array.isArray(result.reading.moments))throw new Error('invalid analysis');
+    attachDreamFortune(entry);
     if(stage==='start'){
       session.reading=result.reading;session.supplements=Array.isArray(result.supplements)?result.supplements:[];session.selections=[];session.stage='draft';
     }else{session.reading=result.reading;session.stage='refined';}
@@ -156,7 +189,7 @@ function prepareDreamAnalysis(entry){
   if(!session||session.context!==analysisContext(entry)){session={context:analysisContext(entry),stage:'idle',reading:null,supplements:[],selections:[]};analysisSessions.set(entry.id,session);}
   $('#aiConsent').checked=false;$('#startDreamAnalysis').disabled=true;$('#refineDreamAnalysis').disabled=true;$('#dreamAnalysisStatus').textContent='';
   renderAnalysisSession(entry,session);
-  $('#openDreamAnalysis').onclick=()=>analysisDialog.showModal();
+  $('#openDreamAnalysis').onclick=()=>{openedAnalysisEntry=entry;analysisDialog.showModal();};
   $('#closeDreamAnalysis').onclick=()=>$('#dreamAnalysisDialog').close();
   $('#startDreamAnalysis').onclick=()=>sendAnalysis('start',entry,session);
   $('#refineDreamAnalysis').onclick=()=>{
