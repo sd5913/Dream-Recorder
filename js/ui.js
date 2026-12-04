@@ -1,10 +1,13 @@
 'use strict';
 /* ---------- UI wiring ---------- */
 let tt=0;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2400);}
-function clearSavedDream(){$('#studioSaved').hidden=true;$('#studioSavedPublish').replaceChildren();}
+function clearSavedDream(){$('#studioSaved').hidden=true;$('#studioSavedPublish').replaceChildren();$('#studioSavedAnalysis').onclick=null;}
 $('#studioSavedDismiss').onclick=clearSavedDream;
 function showSavedDream(dream){
   $('#studioSavedDetail').href='#archive/'+encodeURIComponent(dream.id);
+  const analysis=$('#studioSavedAnalysis');
+  analysis.hidden=!cloudUser;
+  analysis.onclick=cloudUser?()=>openDreamAnalysisFor(dream):null;
   const publish=$('#studioSavedPublish');publish.replaceChildren();
   addCommunityPublishAction(publish,dream,()=>tx('shareSavedDream'));
   $('#studioSaved').hidden=false;

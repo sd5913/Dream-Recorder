@@ -16,6 +16,8 @@ Object.assign(STR.en,{
   aiAnalysis:'Dream reading',aiPrivacy:'The first reading sends this dream to Cloudflare Workers AI. A deeper reading also sends the choices you select. Usage charges may apply. Results are not saved to the archive. Each account can make up to 10 model requests per day.',analysisTeaser:'There may be a thread hidden in these images. Let’s begin with the details that stand out.',openAnalysis:'See what this dream may be saying',analysisEyebrow:'DREAM READING',analysisDialogTitle:'Listen to the dream’s call',aiConsent:'I agree to send this dream and any choices I make to AI',startAnalysis:'Start dream reading',firstReading:'A reading for you',analysisQuestions:'Want to make the reading more personal? (optional)',supplementHint:'Choose what feels close to you, or skip these questions.',deepenAnalysis:'Read again with these clues',refinedReading:'A deeper reading for you',restartAnalysis:'Start a new reading',answerPlaceholder:'Add your own association (optional)',aiLoading:'Reading the threads in your dream…',aiRefining:'Bringing your choices into the reading…',aiUnavailable:'Your reading is unavailable right now. Please try again.',aiRequiresLogin:'Sign in to receive your dream reading.',aiRateLimit:'You have used today’s model request limit. Try again tomorrow.',aiNeedAnswer:'Choose at least one option to continue.',aiDisclaimer:'A prompt for self-reflection, not a psychological diagnosis.',dreamThreadLabel:'The thread in your dream',dreamImagesLabel:'Images in your dream',dreamMoodArcLabel:'Your emotional movement',dreamMeaningLabel:'One possible reading for you',fortuneLabel:'Dream slip',reopenFortune:'Reopen your dream slip',openFortuneForDay:'Open the dream slip for this day',fortuneForYou:'A note for you',fortuneFooter:'May you carry a little light into today',fortuneGradeCalm:'Steady · Stillness',fortuneGradeJoy:'Bright · Share',fortuneGradeAnger:'Steady · Pause',fortuneGradeFear:'Steady · Ground',fortuneGradeSad:'Gentle · Ease',fortuneGradeStrange:'Turning · Change',fortuneGradeNostalgia:'Gentle · Remember',
   weekdayShort:['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
 });
+Object.assign(STR.zh,{readSavedDream:'解读这场梦',continueCreating:'继续创作'});
+Object.assign(STR.en,{readSavedDream:'Read this dream',continueCreating:'Keep creating'});
 
 let calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1),calendarSelected='';
 function renderProductivityRoute(section){
@@ -87,6 +89,8 @@ $('#archiveClearSearch').onclick=()=>{archiveQuery=archiveMoodFilter=archiveTagF
 
 const analysisSessions=new Map();let analysisEntryId='',openedAnalysisEntry=null;
 const analysisDialog=$('#dreamAnalysisDialog'),fortuneDialog=$('#dreamFortuneDialog');
+// The reading can also open while its archive detail section is hidden.
+document.body.append(analysisDialog);
 const fortuneNotes={
   calm:{grade:'fortuneGradeCalm',poem:'你心如静水，月影自明。',advice:'你今天可以留一点空白给自己，不必急着替每一种感受命名。',enPoem:'You are still water holding the moon; your heart can find its shape.',enAdvice:'Leave a little room for yourself today. You do not need to name every feeling right away.'},
   joy:{grade:'fortuneGradeJoy',poem:'你心有花开，喜悦正宜分享。',advice:'你可以把梦里轻盈的部分带进今天，找个小小的理由，与喜欢的人分享好心情。',enPoem:'Flowers open in your time; let your gladness travel.',enAdvice:'Carry one light thing from your dream into today, and share a small bright moment with someone you like.'},
@@ -190,7 +194,7 @@ function prepareDreamAnalysis(entry){
   if(!session||session.context!==analysisContext(entry)){session={context:analysisContext(entry),stage:'idle',reading:null,supplements:[],selections:[]};analysisSessions.set(entry.id,session);}
   $('#aiConsent').checked=false;$('#startDreamAnalysis').disabled=true;$('#refineDreamAnalysis').disabled=true;$('#dreamAnalysisStatus').textContent='';
   renderAnalysisSession(entry,session);
-  $('#openDreamAnalysis').onclick=()=>{openedAnalysisEntry=entry;analysisDialog.showModal();};
+  $('#openDreamAnalysis').onclick=()=>openDreamAnalysisFor(entry);
   $('#closeDreamAnalysis').onclick=()=>$('#dreamAnalysisDialog').close();
   $('#startDreamAnalysis').onclick=()=>sendAnalysis('start',entry,session);
   $('#refineDreamAnalysis').onclick=()=>{
@@ -198,6 +202,11 @@ function prepareDreamAnalysis(entry){
     sendAnalysis('refine',entry,session);
   };
   $('#restartDreamAnalysis').onclick=()=>{analysisSessions.delete(entry.id);prepareDreamAnalysis(entry);};
+}
+function openDreamAnalysisFor(entry){
+  prepareDreamAnalysis(entry);
+  openedAnalysisEntry=entry;
+  if(!analysisDialog.open)analysisDialog.showModal();
 }
 function refreshProductivityLanguage(){
   const mood=$('#archiveMoodFilter'),selected=mood.value;

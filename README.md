@@ -31,6 +31,8 @@ Use a modern browser. The app is a static HTML/CSS/JavaScript project with Canva
 
 Saving a dream stores its settled composition immediately and offers links to the private detail and the community publishing form. Records stay in the same browser and origin: new entries use `dream-recorder-v1`. Existing records from the earlier `dream-recorder-demo-v1` key remain visible in the same archive without rewriting either store. Up to 24 new personal entries are retained, alongside existing legacy entries and the original examples.
 
+When signed in, the save confirmation also opens the existing optional dream reading directly, without first navigating to the archive detail. The reading still asks for consent before sending the dream to AI. Guests retain the archive and sharing actions without an unavailable reading button.
+
 - **Sky:** drag to orbit, use the wheel to move nearer/farther, select a nebula to fly to it, then select it again or press **Open / 打开**.
 - The scene uses 3D positions, particle depth and camera perspective, rendered through Canvas 2D. Each dream silhouette faces the viewer while its position changes with the camera.
 - **Keyboard:** focus the sky canvas, use left/right to select and Enter to open. A list view is also available.

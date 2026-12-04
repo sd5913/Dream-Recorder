@@ -9,6 +9,11 @@ Each week: goal, done, evidence, tutor feedback, blockers, next goal with owners
 - **Evidence:** checked 1440×900 and 390×844 in headless Chrome. A saved dream remained on the canvas, the input cleared, the confirmation appeared and the archive count increased. `node tests/run.js` passed all six test scripts.
 - **Next:** team review of the layout and, separately, decide whether the existing dream-reading action should also be reachable from the save confirmation.
 
+### Saved dream reading entry
+
+- **Done:** added a direct reading action to the saved-dream confirmation for signed-in users, while keeping the archive detail entry. The existing dialog, consent step, request limit and interpretation flow are reused. Guests see no unavailable AI action.
+- **Evidence:** checked desktop and 390×844 layouts in headless Chrome. The saved action opens the dialog without changing route; consent starts unchecked, no analysis request occurs before consent, and a mocked analysis request runs only after consent. The mobile controls stay inside the viewport.
+
 ## 5 Nov 2026 · First working interaction
 
 - **Goal:** one working interaction.
