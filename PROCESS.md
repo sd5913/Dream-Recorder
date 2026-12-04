@@ -2,6 +2,13 @@
 
 Each week: goal, done, evidence, tutor feedback, blockers, next goal with owners.
 
+## 4 Dec 2026 · Creation layout follow-up
+
+- **Goal:** let people write a dream while seeing a larger live picture on desktop.
+- **Done:** moved the mood and sample controls into the form and arranged the creation page as a left editor and right canvas on roomy screens. Narrow and short screens retain the stacked layout. Save, archive and sharing actions keep their existing behaviour.
+- **Evidence:** checked 1440×900 and 390×844 in headless Chrome. A saved dream remained on the canvas, the input cleared, the confirmation appeared and the archive count increased. `node tests/run.js` passed all six test scripts.
+- **Next:** team review of the layout and, separately, decide whether the existing dream-reading action should also be reachable from the save confirmation.
+
 ## 5 Nov 2026 · First working interaction
 
 - **Goal:** one working interaction.

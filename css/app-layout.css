@@ -60,6 +60,23 @@ body:not([data-page="create"]) #ui { visibility:hidden; }
 .studio-options { display:flex; gap:7px; align-items:center; color:#c7bcd9; font-size:13px; }
 .studio-options select, #archiveDefault { max-width:56%; min-height:34px; color:var(--fg); background:var(--app-panel); border:1px solid var(--app-line); padding:4px 7px; border-radius:7px; font:inherit; }
 #sampleChoice { margin-left:auto; min-width:0; }
+/* On roomy screens, keep writing and the living picture visible together. */
+@media (min-width:1000px) and (min-height:560px) {
+  #ui { grid-template-columns:minmax(300px, min(30vw,420px)) minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto; column-gap:clamp(16px,2vw,28px); padding:clamp(18px,3dvh,32px) max(20px,calc((100vw - 1580px)/2)) 18px; overflow:hidden; }
+  .studio-title { grid-column:1; grid-row:1; margin:0 0 18px; font-size:clamp(30px,3.2vw,46px); }
+  .studio-art { grid-column:2; grid-row:1 / 3; }
+  #cap { grid-column:2; grid-row:3; margin-top:7px; min-height:38px; }
+  #dock { grid-column:1; grid-row:2 / 4; position:static; align-self:stretch; justify-self:stretch; width:auto; min-height:0; margin:0; padding:0; background:none; }
+  #form { flex:1; min-height:0; grid-template-rows:minmax(0,1fr) auto auto; overflow:hidden; }
+  #inp { height:100% !important; max-height:none; min-height:0; padding:15px 16px; overflow:auto; }
+  .studio-options { padding:8px 12px; flex-wrap:wrap; }
+  .studio-options select { max-width:100%; }
+  .studio-toolbar { padding:8px 12px 12px; }
+  .studio-saved { gap:8px; padding:12px; margin-bottom:10px; }
+  .studio-saved > span { flex-basis:100%; }
+  .studio-saved-actions { gap:6px; }
+  #studioSavedDismiss { margin-left:auto; }
+}
 #arch, .app-page { inset:var(--header-h) 0 var(--nav-h); background:#100d18; }
 #arch { box-sizing:border-box; padding-inline:max(14px,calc((100vw - 1100px)/2)); }
 #arch[data-view="sky"] { --sky-gutter:max(10px,calc((100vw - 1500px)/2)); display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto minmax(0,1fr) auto auto; align-items:center; column-gap:8px; padding:9px var(--sky-gutter) 8px; }
