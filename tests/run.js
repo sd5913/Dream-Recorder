@@ -5,7 +5,7 @@ function run(args){const r=spawnSync(process.execPath,args,{cwd:root,encoding:'u
 function walk(dir){for(const e of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,e.name);if(e.isDirectory())walk(p);else if(p.endsWith('.js')){run(['--check',p]);count++;}}}
 walk(path.join(root,'js'));walk(__dirname);
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-for(const m of html.matchAll(/<script[^>]+src="([^"]+)"/g)){if(!/^https?:/.test(m[1])&&!fs.existsSync(path.join(root,m[1])))throw Error('Missing script: '+m[1]);}
+for(const m of html.matchAll(/<script[^>]+src="([^"]+)"/g)){if(!/^https?:/.test(m[1])&&!fs.existsSync(path.join(root,m[1].split(/[?#]/,1)[0])))throw Error('Missing script: '+m[1]);}
 console.log('Syntax and script references OK: '+count+' JavaScript files');
 for(const name of ['classify','coverage','tarot','archive','sky','appearance']){console.log('\n--- '+name+' ---');run([path.join(__dirname,name+'.js')]);}
 console.log('\nAll 6 test scripts passed. Browser interaction/playtest remains a separate check.');

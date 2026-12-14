@@ -73,8 +73,9 @@ function drawCommunityDream(now) {
   const dt = Math.min(.033, (now - communityDreamLast) / 1000);
   const reduced = reduce;
   communityDreamLast = now;
-  paintDreamSpace(context,communityDreamWidth,communityDreamHeight,now/1000);
-  const lightAge=detailLight?(now-detailLight.at)/(reduce?280:880):1;
+  if(typeof paintDreamSpace==='function')paintDreamSpace(context,communityDreamWidth,communityDreamHeight,now/1000);
+  else context.clearRect(0,0,communityDreamWidth,communityDreamHeight);
+  const lightAge=detailLight&&typeof dreamLightAt==='function'?(now-detailLight.at)/(reduce?280:880):1;
   for (const particle of communityDreamParts) {
     particle.vx = (particle.vx - particle.dx * 32 * dt) * Math.exp(-7 * dt);
     particle.vy = (particle.vy - particle.dy * 32 * dt) * Math.exp(-7 * dt);

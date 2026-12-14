@@ -83,6 +83,8 @@ The original README credits WeiYing with the concept and initial prototype; the 
 
 This follow-up package adds archive reliability, the missing star-sky implementation, global soft gradients and phrase drift. It preserves earlier scene/lexicon/card work and does not attribute the seven merged PRs to the person submitting this follow-up.
 
+**方淑涵 (Shuhan Fang)** led the design direction and iterative review for the recent Dream Recorder interface. Her contributions include the desktop and mobile studio layout, the full-screen dream canvas and compact bottom composer, and the visual direction for the layered night sky and touch-responsive dream typography. She also defined and reviewed the archive, sky view, and community workflows, including editing a saved dream, previewing and publishing a public version, anonymous guest participation, and revisiting published or interacted-with posts. She tested the experience during iteration and reported issues with layout, navigation and canvas visibility. [Layout and artwork review (#37)](https://github.com/sd5913/Dream-Recorder/pull/37) · [Archive and community workflows (#24)](https://github.com/sd5913/Dream-Recorder/pull/24) · [Published archive view (#25)](https://github.com/sd5913/Dream-Recorder/pull/25).
+
 Review and planning records: [pull requests](https://github.com/sd5913/Dream-Recorder/pulls), [issues](https://github.com/sd5913/Dream-Recorder/issues), and [PROCESS.md](PROCESS.md). No unverified Project-board link is claimed.
 
 ## Platforms and limitations
