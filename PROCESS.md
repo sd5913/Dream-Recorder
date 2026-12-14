@@ -218,3 +218,4 @@ Status: local handoff; not committed, pushed, merged or deployed. Based on main 
 - Moved My posts into the archive filters and reused the archive card grid for public links and withdrawal.
 
 - Made the studio artwork edge-to-edge with a centered bottom composer, and added procedural star depth to the studio and dream-detail canvases.
+- Reduced the studio composer to one resting row, with a growing input and a menu for mood and examples.
