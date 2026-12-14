@@ -224,3 +224,4 @@ Status: local handoff; not committed, pushed, merged or deployed. Based on main 
 - Added swipe highlights and slow idle shimmer to dream typography and consolidated the merged PRs by contributor in the README.
 - Added distinct slow motion to the sky, subject, and ground layers of the dream, while preserving the drawn shapes and reduced-motion behavior.
 - Slowed the idle drift and halved its travel after visual feedback.
+- Capped the idle scene-layer displacement after a second visual review, keeping the artwork steady at rest.
