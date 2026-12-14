@@ -63,11 +63,31 @@ function makeNebulaTexture(){
   c.putImageData(frame,0,0);return canvas;
 }
 
-function dreamLightAt(pulse,x,y,age,reach){
-  if(!pulse||age<0||age>=1)return 0;
-  const radius=reduce?0:reach*age;
-  const width=reduce?28:16+reach*.1;
-  return Math.max(0,1-Math.abs(Math.hypot(x-pulse.x,y-pulse.y)-radius)/width)*(1-age)**.8;
+function sampleDreamTrail(trail,x,y,now,start=false){
+  const last=trail.at(-1);
+  if(!start&&last&&(now-last.at<42||Math.hypot(x-last.x,y-last.y)<9))return;
+  const connected=!start&&last&&now-last.at<140;
+  trail.push({x,y,fromX:connected?last.x:x,fromY:connected?last.y:y,at:now});
+  if(trail.length>5)trail.shift();
+}
+
+function dreamTrailLight(trail,x,y,now,reach){
+  let light=0;
+  const lifetime=reduce?220:470,radius=clamp(reach*.24,25,85);
+  for(const point of trail){
+    const age=(now-point.at)/lifetime;
+    if(age>=1)continue;
+    const dx=point.x-point.fromX,dy=point.y-point.fromY;
+    const along=reduce?1:clamp(((x-point.fromX)*dx+(y-point.fromY)*dy)/(dx*dx+dy*dy||1),0,1);
+    const distance=Math.hypot(x-point.fromX-dx*along,y-point.fromY-dy*along);
+    light=Math.max(light,Math.max(0,1-distance/radius)**2*(1-Math.max(0,age)));
+  }
+  return light;
+}
+
+function dreamWordShimmer(word,time){
+  const crest=.5+.5*Math.sin(time*.86-word.ux*3.3+word.uy*2.8);
+  return crest**3*(.7+.3*Math.sin(time*.38+word.ph));
 }
 
 function drawWordLight(c,text,alpha){

@@ -8,8 +8,9 @@ function frame(now){
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`${fontPx}px ${FONT}`;
   const entryOpen=!$('#entry').hidden;
   const RR=U*.3,tr=reduce?0:E.trem*U;
-  const light=ptr.light;
-  const lightAge=light&&typeof dreamLightAt==='function'?(now-light.at)/(reduce?280:880):1;
+  const trail=ptr.trail;
+  const tracking=trail?.length&&now-trail.at(-1).at<470&&typeof dreamTrailLight==='function';
+  const shimmering=!reduce&&!entryOpen&&typeof dreamWordShimmer==='function';
   for(const p of parts){
     if(entryOpen&&!p.dim)continue;
     p.age+=dt;if(p.age<p.delay)continue;
@@ -27,8 +28,10 @@ function frame(now){
     const al=Math.min(1,a/.5);
     const c=Math.cos(p.a)*DPR,s=Math.sin(p.a)*DPR;
     ctx.setTransform(c,s,-s,c,p.x*DPR,p.y*DPR);
-    ctx.globalAlpha=al*(p.dim||1)*(p.opacity??1);ctx.fillStyle=p.css;ctx.fillText(p.t,0,0);
-    if(!p.dim&&lightAge<1)drawWordLight(ctx,p.t,al*dreamLightAt(light,p.x,p.y,lightAge,U*.8));
+    const wave=shimmering&&!p.dim?dreamWordShimmer(p,T):0;
+    ctx.globalAlpha=Math.min(1,al*(p.dim||1)*(p.opacity??1)*(1+wave*.18));ctx.fillStyle=p.css;ctx.fillText(p.t,0,0);
+    const sweep=tracking&&!p.dim?dreamTrailLight(trail,p.x,p.y,now,U):0;
+    if(wave||sweep)drawWordLight(ctx,p.t,al*(wave*.2+sweep*.83));
   }
   if(dying.length){
     for(const p of dying){p.fade-=dt*1.15;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.96;p.vy*=.96;p.a+=p.va*dt+dt*p.spin*.2;
@@ -37,7 +40,6 @@ function frame(now){
     dying=dying.filter(p=>p.fade>0);
   }
   ctx.globalAlpha=1;ctx.setTransform(DPR,0,0,DPR,0,0);
-  if(ptr.on){const g=ctx.createRadialGradient(ptr.x,ptr.y,0,ptr.x,ptr.y,16);g.addColorStop(0,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');
-    ctx.fillStyle=g;ctx.beginPath();ctx.arc(ptr.x,ptr.y,16,0,TAU);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ptr.x,ptr.y,2.6,0,TAU);ctx.fill();}
+  if(ptr.on){ctx.fillStyle='#eee6f880';ctx.beginPath();ctx.arc(ptr.x,ptr.y,1.6,0,TAU);ctx.fill();}
   requestAnimationFrame(frame);
 }
