@@ -72,7 +72,7 @@ PROCESS.md            retained project history and latest integration notes
 
 ## Team contributions and review
 
-The original README credits WeiYing with the concept and initial prototype; the existing progress notes associate member C with WINN06 / Wei Ying. The account-based record below is verified against PR metadata, changed files and commits on 18 November 2026.
+The original README credits WeiYing with concept and prototype work, and the progress notes associate member C with WINN06 / Wei Ying. The table records contributions visible in merged PRs. The pre-PR website build is credited below.
 
 | GitHub account | Merged PRs | Contribution supported by those PRs |
 | --- | --- | --- |
@@ -83,7 +83,7 @@ The original README credits WeiYing with the concept and initial prototype; the 
 
 This follow-up package adds archive reliability, the missing star-sky implementation, global soft gradients and phrase drift. It preserves earlier scene/lexicon/card work and does not attribute the seven merged PRs to the person submitting this follow-up.
 
-**方淑涵 (Shuhan Fang)** created the initial project setup diagram before PR #1. That early design artifact is credited here based on her account because it was not uploaded in a separate PR.
+**方淑涵 (Fang Shuhan)** built the initial framework for the entire Dream Recorder website before PR #1. The website files were already in the repository when PR #1 began, and the early README listed Fang Shuhan in the team table with the role still to be filled in. This credit records the pre-PR implementation she identified. [Pre-PR source tree](https://github.com/sd5913/Dream-Recorder/tree/0ba5d6dde26c5d7637a8ba3df7be91bc90e1e74b) · [Early README](https://github.com/sd5913/Dream-Recorder/blob/0ba5d6dde26c5d7637a8ba3df7be91bc90e1e74b/README.md) · [PR #1](https://github.com/sd5913/Dream-Recorder/pull/1).
 
 She led the design direction and iterative review for the recent Dream Recorder interface. Her contributions include the desktop and mobile studio layout, the full-screen dream canvas and compact bottom composer, and the visual direction for the layered night sky and touch-responsive dream typography. She also defined and reviewed the archive, sky view, and community workflows, including editing a saved dream, previewing and publishing a public version, anonymous guest participation, and revisiting published or interacted-with posts. She tested the experience during iteration and reported issues with layout, navigation and canvas visibility. [Layout and artwork review (#37)](https://github.com/sd5913/Dream-Recorder/pull/37) · [Archive and community workflows (#24)](https://github.com/sd5913/Dream-Recorder/pull/24) · [Published archive view (#25)](https://github.com/sd5913/Dream-Recorder/pull/25).
 
