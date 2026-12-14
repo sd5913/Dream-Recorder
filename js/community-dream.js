@@ -30,6 +30,7 @@ let communityDreamParts = [], communityDreamWidth = 0, communityDreamHeight = 0,
 let communityDreamCentreX=0,communityDreamCentreY=0;
 let communityDreamLast = 0;
 let communityDreamMood = 'calm';
+let detailLight=null;
 let activeDreamRoute = '';
 let pictureRevision=0,dreamEditEntry=null,dreamEditTimer;
 
@@ -73,6 +74,7 @@ function drawCommunityDream(now) {
   const reduced = reduce;
   communityDreamLast = now;
   paintDreamSpace(context,communityDreamWidth,communityDreamHeight,now/1000);
+  const lightAge=detailLight?(now-detailLight.at)/(reduce?280:880):1;
   for (const particle of communityDreamParts) {
     particle.vx = (particle.vx - particle.dx * 32 * dt) * Math.exp(-7 * dt);
     particle.vy = (particle.vy - particle.dy * 32 * dt) * Math.exp(-7 * dt);
@@ -90,12 +92,13 @@ function drawCommunityDream(now) {
     context.globalAlpha = Math.min(1,particle.opacity*(.98+layer*.24));
     context.fillStyle = particle.css;
     context.fillText(particle.t, 0, 0);
+    if(lightAge<1)drawWordLight(context,particle.t,dreamLightAt(detailLight,x,y,lightAge,communityDreamScale*.8));
     context.restore();
   }
   communityDreamFrame = requestAnimationFrame(drawCommunityDream);
 }
 
-function stirCommunityDream(x, y) {
+function stirCommunityDream(x, y, illuminate=false) {
   const range = Math.max(26, communityDreamScale * .33);
   let hit=false;
   for (const particle of communityDreamParts) {
@@ -108,12 +111,13 @@ function stirCommunityDream(x, y) {
     particle.vx = clamp(particle.vx + Math.cos(Math.atan2(dy, dx)) * strength, -170, 170);
     particle.vy = clamp(particle.vy + Math.sin(Math.atan2(dy, dx)) * strength, -170, 170);
   }
+  if(illuminate&&communityDreamParts.length)detailLight={x,y,at:performance.now()};
   if(hit&&communityDreamWidth&&communityDreamHeight)Snd.pluck(x/communityDreamWidth,y/communityDreamHeight,communityDreamMood);
 }
 
 function stirFromPointer(event) {
   const rect = communityDreamCanvas.getBoundingClientRect();
-  stirCommunityDream(event.clientX - rect.left, event.clientY - rect.top);
+  stirCommunityDream(event.clientX - rect.left, event.clientY - rect.top,event.type==='pointerdown');
 }
 communityDreamCanvas.addEventListener('pointerdown', stirFromPointer);
 communityDreamCanvas.addEventListener('pointermove', stirFromPointer);
@@ -123,13 +127,14 @@ communityDreamCanvas.addEventListener('keydown', event => {
   const point = communityDreamParts[Math.floor(communityDreamParts.length / 2)];
   if (point) stirCommunityDream(
     communityDreamCentreX+point.ux*communityDreamScale,
-    communityDreamCentreY+point.uy*communityDreamScale
+    communityDreamCentreY+point.uy*communityDreamScale,true
   );
 });
 
 function stopCommunityDreamPicture() {
   cancelAnimationFrame(communityDreamFrame);
   communityDreamParts = [];
+  detailLight=null;
 }
 
 function beginDreamRoute(route, isPrivate) {

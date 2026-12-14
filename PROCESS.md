@@ -220,3 +220,4 @@ Status: local handoff; not committed, pushed, merged or deployed. Based on main 
 - Made the studio artwork edge-to-edge with a centered bottom composer, and added procedural star depth to the studio and dream-detail canvases.
 - Reduced the studio composer to one resting row, with a growing input and a menu for mood and examples.
 - Replaced the mood-tinted light band with a neutral dark sky, scattered star clusters and foreground parallax.
+- Added neutral procedural nebula texture and a touch-triggered highlight that travels through dream words.
