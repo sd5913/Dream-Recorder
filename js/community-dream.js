@@ -30,6 +30,8 @@ let communityDreamParts = [], communityDreamWidth = 0, communityDreamHeight = 0,
 let communityDreamCentreX=0,communityDreamCentreY=0;
 let communityDreamLast = 0;
 let communityDreamMood = 'calm';
+const detailTrail=[];
+let detailSceneOffsets=null;
 let activeDreamRoute = '';
 let pictureRevision=0,dreamEditEntry=null,dreamEditTimer;
 
@@ -63,7 +65,7 @@ function sizeCommunityDream() {
   communityDreamContext.setTransform(ratio, 0, 0, ratio, 0, 0);
   communityDreamContext.textAlign = 'center';
   communityDreamContext.textBaseline = 'middle';
-  communityDreamContext.font = `${clamp(communityDreamScale*.046,6,16)}px ${FONT}`;
+  communityDreamContext.font = `${clamp(communityDreamScale*.040,6,14)}px ${FONT}`;
 }
 new ResizeObserver(sizeCommunityDream).observe(communityDreamCanvas);
 
@@ -72,33 +74,45 @@ function drawCommunityDream(now) {
   const dt = Math.min(.033, (now - communityDreamLast) / 1000);
   const reduced = reduce;
   communityDreamLast = now;
-  context.clearRect(0, 0, communityDreamWidth, communityDreamHeight);
+  if(typeof paintDreamSpace==='function')paintDreamSpace(context,communityDreamWidth,communityDreamHeight,now/1000);
+  else context.clearRect(0,0,communityDreamWidth,communityDreamHeight);
+  const tracking=detailTrail.length&&now-detailTrail.at(-1).at<470&&typeof dreamTrailLight==='function';
+  const shimmering=!reduced&&typeof dreamWordShimmer==='function';
+  detailSceneOffsets=!reduced&&typeof dreamSceneOffsets==='function'
+    ?dreamSceneOffsets(now/1000,communityDreamScale,communityDreamWidth):null;
   for (const particle of communityDreamParts) {
     particle.vx = (particle.vx - particle.dx * 32 * dt) * Math.exp(-7 * dt);
     particle.vy = (particle.vy - particle.dy * 32 * dt) * Math.exp(-7 * dt);
     particle.dx += particle.vx * dt;
     particle.dy += particle.vy * dt;
 
-    const x=communityDreamCentreX+particle.ux*communityDreamScale+particle.dx;
-    const y=communityDreamCentreY+particle.uy*communityDreamScale+particle.dy;
+    const offset=detailSceneOffsets?.[particle.cat];
+    const x=communityDreamCentreX+particle.ux*communityDreamScale+particle.dx+(offset?.[0]||0);
+    const y=communityDreamCentreY+particle.uy*communityDreamScale+particle.dy+(offset?.[1]||0);
     const drift = reduced ? 0 : Math.sin(now * .0008 + particle.ph) * 1.2;
     context.save();
-    context.translate(x + drift, y + drift * .5);
+    const layer=particle.cat==='sky'?.35:particle.cat==='ground'?.65:1;
+    const depth=reduced?0:layer*6;
+    context.translate(x + drift - par.x*depth, y + drift*.5 - par.y*depth);
     context.rotate(particle.ang);
-    context.globalAlpha = particle.opacity;
+    const wave=shimmering?dreamWordShimmer(particle,now/1000):0;
+    context.globalAlpha = Math.min(1,particle.opacity*(.98+layer*.24+wave*.18));
     context.fillStyle = particle.css;
     context.fillText(particle.t, 0, 0);
+    const sweep=tracking?dreamTrailLight(detailTrail,x,y,now,communityDreamScale):0;
+    if(wave||sweep)drawWordLight(context,particle.t,wave*.2+sweep*.83);
     context.restore();
   }
   communityDreamFrame = requestAnimationFrame(drawCommunityDream);
 }
 
-function stirCommunityDream(x, y) {
+function stirCommunityDream(x, y, start=false) {
   const range = Math.max(26, communityDreamScale * .33);
   let hit=false;
   for (const particle of communityDreamParts) {
-    const dx=communityDreamCentreX+particle.ux*communityDreamScale+particle.dx-x;
-    const dy=communityDreamCentreY+particle.uy*communityDreamScale+particle.dy-y;
+    const offset=detailSceneOffsets?.[particle.cat];
+    const dx=communityDreamCentreX+particle.ux*communityDreamScale+particle.dx+(offset?.[0]||0)-x;
+    const dy=communityDreamCentreY+particle.uy*communityDreamScale+particle.dy+(offset?.[1]||0)-y;
     const distance = Math.hypot(dx, dy);
     if(distance<=Math.max(14,communityDreamScale*.085))hit=true;
     if (distance >= range) continue;
@@ -106,12 +120,13 @@ function stirCommunityDream(x, y) {
     particle.vx = clamp(particle.vx + Math.cos(Math.atan2(dy, dx)) * strength, -170, 170);
     particle.vy = clamp(particle.vy + Math.sin(Math.atan2(dy, dx)) * strength, -170, 170);
   }
+  if(communityDreamParts.length&&typeof sampleDreamTrail==='function')sampleDreamTrail(detailTrail,x,y,performance.now(),start);
   if(hit&&communityDreamWidth&&communityDreamHeight)Snd.pluck(x/communityDreamWidth,y/communityDreamHeight,communityDreamMood);
 }
 
 function stirFromPointer(event) {
   const rect = communityDreamCanvas.getBoundingClientRect();
-  stirCommunityDream(event.clientX - rect.left, event.clientY - rect.top);
+  stirCommunityDream(event.clientX - rect.left, event.clientY - rect.top,event.type==='pointerdown');
 }
 communityDreamCanvas.addEventListener('pointerdown', stirFromPointer);
 communityDreamCanvas.addEventListener('pointermove', stirFromPointer);
@@ -119,15 +134,18 @@ communityDreamCanvas.addEventListener('keydown', event => {
   if (event.key !== ' ' && event.key !== 'Enter') return;
   event.preventDefault();
   const point = communityDreamParts[Math.floor(communityDreamParts.length / 2)];
-  if (point) stirCommunityDream(
-    communityDreamCentreX+point.ux*communityDreamScale,
-    communityDreamCentreY+point.uy*communityDreamScale
-  );
+  if(point){
+    const offset=detailSceneOffsets?.[point.cat];
+    stirCommunityDream(communityDreamCentreX+point.ux*communityDreamScale+(offset?.[0]||0),
+      communityDreamCentreY+point.uy*communityDreamScale+(offset?.[1]||0),true);
+  }
 });
 
 function stopCommunityDreamPicture() {
   cancelAnimationFrame(communityDreamFrame);
   communityDreamParts = [];
+  detailTrail.length=0;
+  detailSceneOffsets=null;
 }
 
 function beginDreamRoute(route, isPrivate) {

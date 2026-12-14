@@ -9,10 +9,11 @@ addEventListener('resize',()=>{
   clearTimeout(rt);
   rt=setTimeout(fitStudioDrawing,180);
 });
-const studioSurface=$('#studioSurface');
-new ResizeObserver(()=>{
-  if($('#entry').hidden&&(W!==studioSurface.clientWidth||H!==studioSurface.clientHeight))fitStudioDrawing();
-}).observe(studioSurface);
+const studioLayout=new ResizeObserver(()=>{
+  if($('#entry').hidden&&document.body.dataset.page==='create')fitStudioDrawing();
+});
+studioLayout.observe($('#studioSurface'));
+studioLayout.observe($('#dock'));
 
 applyLang();resize();applyEmotion('calm');
 window.__dream={commit:(t,e)=>commit(t,'test',e,true),ptr,get n(){return parts.length;},get cur(){return cur;},misses:missList};

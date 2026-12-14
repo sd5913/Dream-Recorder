@@ -49,6 +49,15 @@ $('#moodChoice').onchange=event=>{
   applyEmotion(userEmo||(cur?detectEmotion(cur.text):'calm'));
 };
 const inp=$('#inp');
+const studioOptions=$('#studioOptions');
+Object.assign(STR.zh,{studioOptions:'情绪和示例'});
+Object.assign(STR.en,{studioOptions:'Mood and examples'});
+studioOptions.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&studioOptions.open){studioOptions.open=false;studioOptions.querySelector('summary').focus();}
+});
+document.addEventListener('pointerdown',event=>{
+  if(!studioOptions.contains(event.target))studioOptions.open=false;
+});
 function autosize(){inp.style.height='auto';inp.style.height=Math.min(96,inp.scrollHeight)+'px';}
 inp.addEventListener('input',autosize);
 /* draw while typing: shortly after the last keystroke the picture follows the text (not while an input method is still composing) */

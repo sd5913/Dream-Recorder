@@ -216,3 +216,11 @@ Status: local handoff; not committed, pushed, merged or deployed. Based on main 
 - Grouped post reactions with comments and added signed-in and classroom liked and commented lists.
 - Enabled anonymous guest likes, comments and dream replies, with activity lists tied to the guest browser.
 - Moved My posts into the archive filters and reused the archive card grid for public links and withdrawal.
+
+- Made the studio artwork edge-to-edge with a centered bottom composer, and added procedural star depth to the studio and dream-detail canvases.
+- Reduced the studio composer to one resting row, with a growing input and a menu for mood and examples.
+- Replaced the mood-tinted light band with a neutral dark sky, scattered star clusters and foreground parallax.
+- Added neutral procedural nebula texture and a touch-triggered highlight that travels through dream words.
+- Added swipe highlights and slow idle shimmer to dream typography and consolidated the merged PRs by contributor in the README.
+- Added distinct slow motion to the sky, subject, and ground layers of the dream, while preserving the drawn shapes and reduced-motion behavior.
+- Slowed the idle drift and halved its travel after visual feedback.
