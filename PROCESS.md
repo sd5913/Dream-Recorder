@@ -223,3 +223,4 @@ Status: local handoff; not committed, pushed, merged or deployed. Based on main 
 - Added neutral procedural nebula texture and a touch-triggered highlight that travels through dream words.
 - Added swipe highlights and slow idle shimmer to dream typography and consolidated the merged PRs by contributor in the README.
 - Added distinct slow motion to the sky, subject, and ground layers of the dream, while preserving the drawn shapes and reduced-motion behavior.
+- Slowed the idle drift and halved its travel after visual feedback.

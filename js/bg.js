@@ -91,12 +91,13 @@ function dreamWordShimmer(word,time){
 }
 
 function dreamSceneOffsets(time,scale,width){
-  const vertical=clamp(scale*.075,9,24);
-  const horizontal=Math.min(vertical,width*.022);
+  const vertical=clamp(scale*.038,4,12);
+  const horizontal=Math.min(vertical,width*.012);
+  const drift=time*.58;
   return {
-    sky:[horizontal*Math.sin(time*1.24),vertical*.58*Math.sin(time*.88+.35)],
-    hero:[horizontal*.34*Math.sin(time*.77),vertical*Math.sin(time*1.34)],
-    ground:[horizontal*.61*Math.sin(time*1.75+.6),vertical*.27*Math.sin(time*1.75-1)],
+    sky:[horizontal*Math.sin(drift*1.24),vertical*.58*Math.sin(drift*.88+.35)],
+    hero:[horizontal*.34*Math.sin(drift*.77),vertical*Math.sin(drift*1.34)],
+    ground:[horizontal*.61*Math.sin(drift*1.75+.6),vertical*.27*Math.sin(drift*1.75-1)],
   };
 }
 
