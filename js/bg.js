@@ -91,8 +91,8 @@ function dreamWordShimmer(word,time){
 }
 
 function dreamSceneOffsets(time,scale,width){
-  const vertical=clamp(scale*.038,4,12);
-  const horizontal=Math.min(vertical,width*.012);
+  const vertical=clamp(scale*.014,1.5,4);
+  const horizontal=Math.min(vertical*.7,width*.006);
   const drift=time*.58;
   return {
     sky:[horizontal*Math.sin(drift*1.24),vertical*.58*Math.sin(drift*.88+.35)],
