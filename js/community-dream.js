@@ -63,7 +63,7 @@ function sizeCommunityDream() {
   communityDreamContext.setTransform(ratio, 0, 0, ratio, 0, 0);
   communityDreamContext.textAlign = 'center';
   communityDreamContext.textBaseline = 'middle';
-  communityDreamContext.font = `${clamp(communityDreamScale*.046,6,16)}px ${FONT}`;
+  communityDreamContext.font = `${clamp(communityDreamScale*.040,6,14)}px ${FONT}`;
 }
 new ResizeObserver(sizeCommunityDream).observe(communityDreamCanvas);
 
@@ -72,7 +72,7 @@ function drawCommunityDream(now) {
   const dt = Math.min(.033, (now - communityDreamLast) / 1000);
   const reduced = reduce;
   communityDreamLast = now;
-  context.clearRect(0, 0, communityDreamWidth, communityDreamHeight);
+  paintDreamSpace(context,communityDreamWidth,communityDreamHeight,EMO[communityDreamMood],now/1000);
   for (const particle of communityDreamParts) {
     particle.vx = (particle.vx - particle.dx * 32 * dt) * Math.exp(-7 * dt);
     particle.vy = (particle.vy - particle.dy * 32 * dt) * Math.exp(-7 * dt);
@@ -83,9 +83,11 @@ function drawCommunityDream(now) {
     const y=communityDreamCentreY+particle.uy*communityDreamScale+particle.dy;
     const drift = reduced ? 0 : Math.sin(now * .0008 + particle.ph) * 1.2;
     context.save();
-    context.translate(x + drift, y + drift * .5);
+    const layer=particle.cat==='sky'?.35:particle.cat==='ground'?.65:1;
+    const depth=reduced?0:layer*6;
+    context.translate(x + drift - par.x*depth, y + drift*.5 - par.y*depth);
     context.rotate(particle.ang);
-    context.globalAlpha = particle.opacity;
+    context.globalAlpha = Math.min(1,particle.opacity*(.98+layer*.24));
     context.fillStyle = particle.css;
     context.fillText(particle.t, 0, 0);
     context.restore();

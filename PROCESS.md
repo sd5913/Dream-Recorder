@@ -216,3 +216,5 @@ Status: local handoff; not committed, pushed, merged or deployed. Based on main 
 - Grouped post reactions with comments and added signed-in and classroom liked and commented lists.
 - Enabled anonymous guest likes, comments and dream replies, with activity lists tied to the guest browser.
 - Moved My posts into the archive filters and reused the archive card grid for public links and withdrawal.
+
+- Made the studio artwork edge-to-edge with a centered bottom composer, and added procedural star depth to the studio and dream-detail canvases.

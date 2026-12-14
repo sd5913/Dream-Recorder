@@ -3,7 +3,7 @@
 let last=performance.now();
 function frame(now){
   const dt=Math.min(.033,(now-last)/1000||.016);last=now;T+=dt;
-  drawBg(dt);
+  drawBg();
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`${fontPx}px ${FONT}`;
   const entryOpen=!$('#entry').hidden;
