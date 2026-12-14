@@ -90,6 +90,16 @@ function dreamWordShimmer(word,time){
   return crest**3*(.7+.3*Math.sin(time*.38+word.ph));
 }
 
+function dreamSceneOffsets(time,scale,width){
+  const vertical=clamp(scale*.075,9,24);
+  const horizontal=Math.min(vertical,width*.022);
+  return {
+    sky:[horizontal*Math.sin(time*1.24),vertical*.58*Math.sin(time*.88+.35)],
+    hero:[horizontal*.34*Math.sin(time*.77),vertical*Math.sin(time*1.34)],
+    ground:[horizontal*.61*Math.sin(time*1.75+.6),vertical*.27*Math.sin(time*1.75-1)],
+  };
+}
+
 function drawWordLight(c,text,alpha){
   if(alpha<.035)return;
   c.globalAlpha=alpha*.54;c.fillStyle='#f1f4ff';c.fillText(text,0,0);

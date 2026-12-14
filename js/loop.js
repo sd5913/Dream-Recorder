@@ -11,13 +11,15 @@ function frame(now){
   const trail=ptr.trail;
   const tracking=trail?.length&&now-trail.at(-1).at<470&&typeof dreamTrailLight==='function';
   const shimmering=!reduce&&!entryOpen&&typeof dreamWordShimmer==='function';
+  const offsets=!reduce&&!entryOpen&&typeof dreamSceneOffsets==='function'?dreamSceneOffsets(T,U,W):null;
   for(const p of parts){
     if(entryOpen&&!p.dim)continue;
     p.age+=dt;if(p.age<p.delay)continue;
     const a=p.age-p.delay,ease=Math.min(1,a/1.5),ke=E.k*(.12+.88*ease*ease),ce=E.c*(.55+.45*ease);
     const drift=wordDrift(p,T);
-    const tx=cx+p.ux*U+drift.x+(tr?(Math.random()-.5)*tr*2:0);
-    const ty=cy+p.uy*U+drift.y+(tr?(Math.random()-.5)*tr*2:0);
+    const offset=offsets?.[p.cat];
+    const tx=cx+p.ux*U+drift.x+(offset?.[0]||0)+(tr?(Math.random()-.5)*tr*2:0);
+    const ty=cy+p.uy*U+drift.y+(offset?.[1]||0)+(tr?(Math.random()-.5)*tr*2:0);
     p.vx+=((tx-p.x)*ke-ce*p.vx)*dt;p.vy+=((ty-p.y)*ke-ce*p.vy)*dt;
     if(ptr.on){const dx=p.x-ptr.x,dy=p.y-ptr.y,d=Math.hypot(dx,dy);
       if(d<RR){const f=1-d/RR,f2=f*f,nx=dx/(d||1),ny=dy/(d||1);

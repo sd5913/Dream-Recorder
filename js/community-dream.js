@@ -31,6 +31,7 @@ let communityDreamCentreX=0,communityDreamCentreY=0;
 let communityDreamLast = 0;
 let communityDreamMood = 'calm';
 const detailTrail=[];
+let detailSceneOffsets=null;
 let activeDreamRoute = '';
 let pictureRevision=0,dreamEditEntry=null,dreamEditTimer;
 
@@ -77,14 +78,17 @@ function drawCommunityDream(now) {
   else context.clearRect(0,0,communityDreamWidth,communityDreamHeight);
   const tracking=detailTrail.length&&now-detailTrail.at(-1).at<470&&typeof dreamTrailLight==='function';
   const shimmering=!reduced&&typeof dreamWordShimmer==='function';
+  detailSceneOffsets=!reduced&&typeof dreamSceneOffsets==='function'
+    ?dreamSceneOffsets(now/1000,communityDreamScale,communityDreamWidth):null;
   for (const particle of communityDreamParts) {
     particle.vx = (particle.vx - particle.dx * 32 * dt) * Math.exp(-7 * dt);
     particle.vy = (particle.vy - particle.dy * 32 * dt) * Math.exp(-7 * dt);
     particle.dx += particle.vx * dt;
     particle.dy += particle.vy * dt;
 
-    const x=communityDreamCentreX+particle.ux*communityDreamScale+particle.dx;
-    const y=communityDreamCentreY+particle.uy*communityDreamScale+particle.dy;
+    const offset=detailSceneOffsets?.[particle.cat];
+    const x=communityDreamCentreX+particle.ux*communityDreamScale+particle.dx+(offset?.[0]||0);
+    const y=communityDreamCentreY+particle.uy*communityDreamScale+particle.dy+(offset?.[1]||0);
     const drift = reduced ? 0 : Math.sin(now * .0008 + particle.ph) * 1.2;
     context.save();
     const layer=particle.cat==='sky'?.35:particle.cat==='ground'?.65:1;
@@ -106,8 +110,9 @@ function stirCommunityDream(x, y, start=false) {
   const range = Math.max(26, communityDreamScale * .33);
   let hit=false;
   for (const particle of communityDreamParts) {
-    const dx=communityDreamCentreX+particle.ux*communityDreamScale+particle.dx-x;
-    const dy=communityDreamCentreY+particle.uy*communityDreamScale+particle.dy-y;
+    const offset=detailSceneOffsets?.[particle.cat];
+    const dx=communityDreamCentreX+particle.ux*communityDreamScale+particle.dx+(offset?.[0]||0)-x;
+    const dy=communityDreamCentreY+particle.uy*communityDreamScale+particle.dy+(offset?.[1]||0)-y;
     const distance = Math.hypot(dx, dy);
     if(distance<=Math.max(14,communityDreamScale*.085))hit=true;
     if (distance >= range) continue;
@@ -129,16 +134,18 @@ communityDreamCanvas.addEventListener('keydown', event => {
   if (event.key !== ' ' && event.key !== 'Enter') return;
   event.preventDefault();
   const point = communityDreamParts[Math.floor(communityDreamParts.length / 2)];
-  if (point) stirCommunityDream(
-    communityDreamCentreX+point.ux*communityDreamScale,
-    communityDreamCentreY+point.uy*communityDreamScale,true
-  );
+  if(point){
+    const offset=detailSceneOffsets?.[point.cat];
+    stirCommunityDream(communityDreamCentreX+point.ux*communityDreamScale+(offset?.[0]||0),
+      communityDreamCentreY+point.uy*communityDreamScale+(offset?.[1]||0),true);
+  }
 });
 
 function stopCommunityDreamPicture() {
   cancelAnimationFrame(communityDreamFrame);
   communityDreamParts = [];
   detailTrail.length=0;
+  detailSceneOffsets=null;
 }
 
 function beginDreamRoute(route, isPrivate) {
